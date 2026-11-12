@@ -111,6 +111,12 @@ export const en: Dict = {
     offline: 'Offline',
   },
   lesson: {
+    room: 'room',
+    today: 'today',
+    now: 'Now',
+    upNext: 'Next',
+    changeSelection: 'Change plan or group',
+    hideSelection: 'Hide selection',
     current: 'Current class:',
     none: 'No class right now',
     next: 'Next class:',
@@ -206,6 +212,7 @@ export const en: Dict = {
     updating: 'Update in progress',
   },
   activities: {
+    picture: 'Picture',
     title: 'News',
     empty: 'No current news',
     openFolder: 'Open folder',

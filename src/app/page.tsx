@@ -45,6 +45,7 @@ export default function HomePage() {
   const [planLoading, setPlanLoading] = useState(false);
   const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const [selection, setSelection] = useState<Partial<SelectionState>>({});
+  const [selectorOpen, setSelectorOpen] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [isPlanMixed, setIsPlanMixed] = useState<boolean>(false);
   const [planMetadata, setPlanMetadata] = useState<any>(null);
@@ -303,12 +304,12 @@ export default function HomePage() {
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative">
         {/* Header */}
-        <header className="text-center mb-10 animate-fade-in">
-          <div className="inline-flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 mb-6 bg-white rounded-3xl shadow-glass overflow-hidden ring-1 ring-black/[0.04]">
+        <header className={`text-center ${plan ? 'mb-5' : 'mb-10'} sm:mb-10`}>
+          <div className={`inline-flex items-center justify-center ${plan ? 'w-16 h-16 mb-3 rounded-2xl' : 'w-28 h-28 mb-6 rounded-3xl'} sm:w-32 sm:h-32 sm:mb-6 sm:rounded-3xl bg-white shadow-glass overflow-hidden ring-1 ring-black/[0.04]`}>
             <img
               src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
               alt={t('common.logoAlt')}
-              className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
+              className={`${plan ? 'w-11 h-11' : 'w-20 h-20'} sm:w-24 sm:h-24 object-contain`}
             />
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-1.5">
@@ -321,7 +322,7 @@ export default function HomePage() {
               {selection.group}{selection.specialization ? ` · ${selection.specialization}` : ''}
             </p>
           )}
-          <p className="text-xs text-ink-muted/50 mt-2 tracking-widest uppercase font-medium">
+          <p className="text-xs text-ink-muted/80 mt-2 tracking-widest uppercase font-medium">
             {t('header.yearLabel', { years: new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}` })}
           </p>
         </header>
@@ -336,12 +337,23 @@ export default function HomePage() {
         {/* Main Content Grid */}
         <div className={`${
           plan
-            ? "grid grid-cols-1 lg:grid-cols-[280px_1fr]"
+            ? "grid grid-cols-1 lg:grid-cols-[320px_1fr]"
             : "flex justify-center"
-        } gap-6 max-w-full relative`}>
+        } gap-4 lg:gap-6 max-w-full relative`}>
           {/* Selection Controls */}
-          <div className="transition-all duration-500">
-            <div className="glass-card p-5 w-full sticky top-4">
+          <div>
+            {/* Phones: once a plan is shown the four selects fold into one button */}
+            {plan && (
+              <button
+                type="button"
+                onClick={() => setSelectorOpen(open => !open)}
+                aria-expanded={selectorOpen}
+                className="lg:hidden w-full min-h-[44px] px-4 text-sm mb-3"
+              >
+                {selectorOpen ? t('lesson.hideSelection') : t('lesson.changeSelection')}
+              </button>
+            )}
+            <div className={`glass-card p-5 w-full sticky top-4 ${plan && !selectorOpen ? 'hidden lg:block' : ''}`}>
               <SelectionControls
                 onSelectionChange={handleSelectionChange}
                 initialSelection={selection}

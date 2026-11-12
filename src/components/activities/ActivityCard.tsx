@@ -10,6 +10,23 @@ interface ActivityCardProps {
   onRead?: (id: string) => void;
 }
 
+/** Posts that are only a picture come from Moodle titled "Obraz" - name them after the
+ * picture's file ("Schemat składania wniosku pobytowego.png"), or generically. */
+export const activityTitle = (activity: Activity, fallback: string): string => {
+  const title = (activity.title || '').trim();
+  if (title && !/^(obraz|image|grafika)$/i.test(title)) return title;
+  const images = (activity as { images?: { src?: string }[] }).images;
+  const src = Array.isArray(images) ? images[0]?.src : undefined;
+  if (src) {
+    try {
+      const file = decodeURIComponent(src.split('/').pop() || '').replace(/\.[a-z0-9]{2,5}$/i, '');
+      const name = file.replace(/\([^)]*\)/g, ' ').replace(/[_-]+/g, ' ').replace(/\s+\d+$/g, '').replace(/\s+/g, ' ').trim();
+      if (name.length >= 6 && /[a-ząćęłńóśźż]{4}/i.test(name)) return name.charAt(0).toUpperCase() + name.slice(1);
+    } catch { /* malformed URL - generic name below */ }
+  }
+  return fallback;
+};
+
 export const ActivityCard: React.FC<ActivityCardProps> = ({
   activity,
   isNew = false,
@@ -119,7 +136,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
             </span>
           )}
           <h3 className="text-[0.9375rem] font-semibold text-ink truncate">
-            {activity.title}
+            {activityTitle(activity, t('activities.picture'))}
           </h3>
         </div>
         <span className="shrink-0 text-xs text-ink-muted/70 tabular-nums">

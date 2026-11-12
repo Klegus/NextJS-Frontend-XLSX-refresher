@@ -3,34 +3,29 @@
 import { useT } from '@/i18n';
 
 interface CurrentLessonInfoProps {
-    currentTimeSlot: string | null;
-    nextTimeSlot: string | null;
-  }
-  
-  export const CurrentLessonInfo: React.FC<CurrentLessonInfoProps> = ({
-    currentTimeSlot,
-    nextTimeSlot
-  }) => {
-    const t = useT();
-    return (
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-        <div className="space-y-2">
-          {currentTimeSlot ? (
-            <div>
-              <span className="font-medium">{t('lesson.current')}</span>
-              <span className="ml-2">{currentTimeSlot}</span>
-            </div>
-          ) : (
-            <div className="text-gray-500">{t('lesson.none')}</div>
-          )}
-          
-          {nextTimeSlot && (
-            <div>
-              <span className="font-medium">{t('lesson.next')}</span>
-              <span className="ml-2">{nextTimeSlot}</span>
-            </div>
-          )}
+  currentTimeSlot: string | null;
+  nextTimeSlot: string | null;
+}
+
+/** "Now" and "Next" in one compact card; nothing when neither is known. */
+export const CurrentLessonInfo: React.FC<CurrentLessonInfoProps> = ({ currentTimeSlot, nextTimeSlot }) => {
+  const t = useT();
+  if (!currentTimeSlot && !nextTimeSlot) return null;
+  const first = (text: string) => text.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join(' · ');
+  return (
+    <div className="glass-card px-4 py-3 text-sm space-y-1.5">
+      {currentTimeSlot && (
+        <div className="flex gap-2 items-baseline">
+          <span className="lesson-now-badge">{t('lesson.now')}</span>
+          <span className="font-medium text-ink">{first(currentTimeSlot)}</span>
         </div>
-      </div>
-    );
-  };
+      )}
+      {nextTimeSlot && (
+        <div className="flex gap-2 items-baseline">
+          <span className="lesson-next-badge">{t('lesson.upNext')}</span>
+          <span className="text-ink">{nextTimeSlot}</span>
+        </div>
+      )}
+    </div>
+  );
+};

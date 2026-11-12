@@ -90,3 +90,138 @@ export const boldSubject = (el: Element) => {
         return;
     }
 };
+
+// ─── Layout of a class ─────────────────────────────────────────────────────
+
+const CLASS_TYPES = 'wykład|ćwiczenia|laboratorium|projekt|warsztaty?|lektorat|seminarium|konwersatorium|zajęcia praktyczne|praktyka zawodowa';
+const HEAD_RE = new RegExp(`^(.+?)\\s*[-–]\\s*(${CLASS_TYPES})(?![a-ząćęłńóśźż])\\s*[-–]?\\s*(.*)$`, 'i');
+const PERSON_RE = /^(?:prof|dr|mgr|lek|lic|inż|hab)\b\.?/i;
+const WHEN_RE = /^(?:zj(?![a-ząćęłńóśźż])|dat[yae]\b)/i;
+const ROOM_RE = /^sal[aęi]\b\s*(.*)$/i;
+const PLACE_RE = /^zaj[eę]cia\s+(w\s+siedzibie|on-?\s?line)/i;
+
+export interface LessonParts {
+  subject: string;
+  type: string | null;
+  hours: string | null; // what follows the type on the first line ("20h")
+  people: string[];
+  when: string[];       // meeting numbers / dates
+  room: string | null;  // room number; null when the sheet says just "sala"
+  online: boolean;
+  onSite: boolean;
+  notes: string[];
+}
+
+/** Lines of a class (as typed in the sheet) -> its parts. Null when there is nothing to lay out. */
+export const parseLesson = (lines: string[]): LessonParts | null => {
+  if (!lines.length) return null;
+  const head = lines[0].match(HEAD_RE);
+  const parts: LessonParts = {
+    subject: head ? head[1].trim() : lines[0],
+    type: head ? head[2].toLowerCase() : null,
+    hours: head && head[3].trim() ? head[3].trim() : null,
+    people: [], when: [], room: null, online: false, onSite: false, notes: [],
+  };
+  for (const line of lines.slice(1)) {
+    const room = line.match(ROOM_RE);
+    if (PERSON_RE.test(line)) parts.people.push(line);
+    else if (WHEN_RE.test(line)) parts.when.push(line);
+    else if (room) { if (room[1].trim()) parts.room = room[1].trim(); }
+    else if (PLACE_RE.test(line)) { if (/on-?\s?line/i.test(line)) parts.online = true; else parts.onSite = true; }
+    else parts.notes.push(line);
+  }
+  return parts;
+};
+
+/** CSS modifier of a class type badge. */
+export const typeKey = (type: string): string => {
+  const t = type.toLowerCase();
+  if (t.startsWith('wykł')) return 'lecture';
+  if (t.startsWith('ćwicz')) return 'exercise';
+  if (t.startsWith('lab')) return 'lab';
+  if (t.startsWith('proj')) return 'project';
+  if (t.startsWith('warsz')) return 'workshop';
+  if (t.startsWith('lekt')) return 'language';
+  return 'other';
+};
+
+/** Rebuilds a class (a cell, a <div data-lesson> or a merged block) as subject / type /
+ * lecturer / room / dates lines. Every line ends with "\n", so the text of the class reads
+ * as before for the week filter. A class that came as one line (older backend) only gets
+ * its subject in bold. */
+export const formatLesson = (el: Element, labels: { online: string; room: string }) => {
+  const doc = el.ownerDocument;
+  const label = [...el.children].find(c => c.classList.contains('text-xs')) || null;
+  const text = [...el.childNodes].filter(n => n !== label).map(n => n.textContent || '').join('');
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length < 2) { boldSubject(el); return; }
+  const parts = parseLesson(lines);
+  if (!parts) return;
+
+  const row = (cls: string, content: string | Node[]) => {
+    const div = doc.createElement('div');
+    div.className = cls;
+    if (typeof content === 'string') div.textContent = content; else content.forEach(n => div.appendChild(n));
+    return div;
+  };
+  const span = (cls: string, content: string) => { const s = doc.createElement('span'); s.className = cls; s.textContent = content; return s; };
+  const gap = () => doc.createTextNode(' ');
+
+  const rows: Element[] = [row('lesson-subject', parts.subject)];
+  const meta: Node[] = [];
+  if (parts.type) meta.push(span(`lesson-type lesson-type-${typeKey(parts.type)}`, parts.type));
+  if (parts.hours) meta.push(gap(), span('lesson-hours', parts.hours));
+  if (parts.online) meta.push(gap(), span('lesson-online', labels.online));
+  if (meta.length) rows.push(row('lesson-meta', meta));
+  parts.people.forEach(p => rows.push(row('lesson-person', p)));
+  if (parts.room) rows.push(row('lesson-room', `${labels.room} ${parts.room}`));
+  parts.when.forEach(w => rows.push(row('lesson-when', w)));
+  parts.notes.forEach(n => rows.push(row('lesson-note', n)));
+
+  [...el.childNodes].forEach(n => { if (n !== label) n.remove(); });
+  el.classList.add('lesson');
+  rows.forEach(r => { el.appendChild(r); el.appendChild(doc.createTextNode('\n')); });
+};
+
+// ─── Next class ────────────────────────────────────────────────────────────
+
+export interface NextLesson { date: Date; start: string; title: string }
+
+const timeOf = (text: string): { start: number; label: string } | null => {
+  const m = text.replace(/\s+/g, '').match(/^(\d{1,2})[:.]?(\d{2})-/);
+  return m ? { start: Number(m[1]) * 60 + Number(m[2]), label: `${m[1]}:${m[2]}` } : null;
+};
+
+/** First class after `now` within the next `days` days, from the whole-semester table.
+ * Only classes whose date is certain (strict) count. */
+export const nextLesson = (
+  table: Element, now: Date,
+  calendarOf: (source: string | null) => { zjazdy?: Record<string, string[]>; meeting?: string },
+  days = 21,
+): NextLesson | null => {
+  const rows = [...table.querySelectorAll('tr')];
+  if (rows.length < 2) return null;
+  const offsets = [...rows[0].children].map(th => weekdayOffset((th.textContent || '').split('(')[0].trim()));
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  for (let d = 0; d < days; d++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12);
+    const col = offsets.indexOf((date.getDay() + 6) % 7);
+    if (col < 1) continue;
+    for (const tr of rows.slice(1)) {
+      const cells = tr.children;
+      const time = timeOf(cells[0]?.textContent || '');
+      const cell = cells[col];
+      if (!time || !cell || (d === 0 && time.start <= nowMin)) continue;
+      for (const unit of lessonsOf(cell)) {
+        const text = (unit.textContent || '').replace(/^\s*\[[^\]]*\]\s*/, '');
+        if (!text.trim()) continue;
+        const cal = calendarOf(sourceOf(unit));
+        if (!heldOn(text, date, cal.zjazdy, cal.meeting, true)) continue;
+        const first = text.split('\n').map(l => l.trim()).find(Boolean) || '';
+        const head = first.match(HEAD_RE);
+        return { date, start: time.label, title: head ? `${head[1].trim()} – ${head[2].toLowerCase()}` : first.slice(0, 80) };
+      }
+    }
+  }
+  return null;
+};

@@ -7,7 +7,8 @@ import { timeSinceUpdate, formatShortDate, formatFullDate } from '@/i18n/format'
 import { SuggestionModal } from '@/components/ui/SuggestionModal';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { hasMeetingNumbers } from '@/lib/meetings';
-import { weekdayOffset, meetingsInCell, datesInCell, heldOn, meetingDates, lessonsOf, sourceOf, boldSubject } from '@/lib/schedule';
+import { formatLesson, nextLesson } from '@/lib/schedule';
+import { weekdayOffset, meetingsInCell, datesInCell, heldOn, meetingDates, lessonsOf, sourceOf } from '@/lib/schedule';
 
 interface PlanDisplayProps {
   plan: Plan;
@@ -62,6 +63,19 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     // Dodajemy stan dla modalu sugestii
     const [showSuggestionModal, setShowSuggestionModal] = useState(false);
 
+    // Phones show one day at a time (tabs) instead of a table wider than the screen
+    const [isMobile, setIsMobile] = useState(false);
+    const [days, setDays] = useState<{ col: number; weekday: number; label: string; today: boolean }[]>([]);
+    const [pickedWeekday, setPickedWeekday] = useState<number | null>(null);
+    const [activeCol, setActiveCol] = useState<number | null>(null);
+    useEffect(() => {
+        const mq = window.matchMedia('(max-width: 640px)');
+        const update = () => setIsMobile(mq.matches);
+        update();
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    }, []);
+
     // Plan lists meeting numbers but no calendar of them was found: the week filter
     // cannot tell the weeks apart, so the whole plan is shown instead of guessing
     const hasCalendar = !!plan.zjazdy || Object.values(plan.zjazdyBySource || {}).some(Boolean);
@@ -85,7 +99,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
                     source ? plan.meetingBySource?.[source] : plan.meeting);
                 if (!dates.length) return;
                 const line = doc.createElement('div');
-                line.className = 'text-xs text-ink-muted mt-0.5';
+                line.className = 'lesson-when';
                 line.textContent = `${t('plan.lessonDates')}: ${dates.map(d => formatShortDate(d, lang)).join(', ')}`;
                 lesson.appendChild(line);
             });
@@ -207,7 +221,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         // First pass: Make subject names bold (every class of a cell)
         rows.forEach(row => {
             row.querySelectorAll('td').forEach((cell, cellIndex) => {
-                if (cellIndex !== 0) lessonsOf(cell).forEach(boldSubject); // Skip first column (time)
+                if (cellIndex !== 0) lessonsOf(cell).forEach(u => formatLesson(u, { online: 'on-line', room: t('lesson.room') })); // Skip first column (time)
             });
         });
 
@@ -271,6 +285,50 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         return doc.body.innerHTML;
     };
 
+    // Last pass over what is shown: today's column is marked, empty days and the empty
+    // hours before the first / after the last class are hidden; on a phone only one day stays
+    const compactTable = (html: string) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const table = doc.querySelector('table');
+        if (!table) return { html, days: [], col: null as number | null };
+        const rows = [...table.querySelectorAll('tr')];
+        const header = [...rows[0].children] as HTMLElement[];
+        const body = rows.slice(1);
+        const filled = (r: Element, c: number) => !!(r.children[c]?.textContent || '').trim();
+        const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
+        const todayOffset = (now.getDay() + 6) % 7;
+        const thisWeek = !currentWeek || (now >= currentWeek.start && now <= new Date(currentWeek.end.getTime() + 86400000));
+        const found = header.map((th, col) => {
+            const name = (th.textContent || '').trim();
+            const weekday = weekdayOffset(name.split('(')[0].trim());
+            const date = name.match(/\(([^)]+)\)/)?.[1];
+            return { col, weekday: weekday ?? -1, today: thisWeek && weekday === todayOffset,
+                     label: `${name.slice(0, 3)}${date ? ` ${date}` : ''}`, has: col > 0 && body.some(r => filled(r, col)) };
+        }).filter(d => d.col > 0 && d.weekday >= 0);
+        const shown = found.filter(d => d.has);
+        // the whole-semester view keeps every day; the week view only days with classes
+        const visible = filterEnabled && shown.length ? shown : found;
+        let col: number | null = null;
+        if (isMobile && visible.length) {
+            col = (visible.find(d => d.weekday === pickedWeekday) || visible.find(d => d.today)
+                || visible.find(d => thisWeek && d.weekday > todayOffset) || visible[0]).col;
+        }
+        const keepCol = (c: number) => c === 0 || (col !== null ? c === col : visible.some(d => d.col === c));
+        rows.forEach(r => [...r.children].forEach((cell, c) => {
+            if (!keepCol(c)) (cell as HTMLElement).style.display = 'none';
+        }));
+        found.filter(d => d.today).forEach(d => {
+            header[d.col].classList.add('today-col');
+            body.forEach(r => r.children[d.col]?.classList.add('today-cell'));
+        });
+        // empty hours at both ends (of the visible columns)
+        const cols = found.map(d => d.col).filter(keepCol);
+        const used = body.map(r => cols.some(c => filled(r, c)));
+        const first = used.indexOf(true), last = used.lastIndexOf(true);
+        if (first >= 0) body.forEach((r, i) => { if (i < first || i > last) (r as HTMLElement).style.display = 'none'; });
+        return { html: doc.body.innerHTML, days: visible.map(({ col: c, weekday, label, today }) => ({ col: c, weekday, label, today })), col };
+    };
+
     const updatePlanContent = useCallback(() => {
         let processedHtml = processHtml(plan.html);
         
@@ -281,8 +339,11 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         }
         processedHtml = mergeVertically(processedHtml);
         
-        setFilteredHtml(localizeWeekdayHeaders(processedHtml, lang));
-    }, [plan.html, plan.category, currentWeek, filterEnabled, mergeEnabled, noMeetingCalendar, processHtml, filterPlanForCurrentWeek, addMeetingDates, lang]);
+        const compact = compactTable(localizeWeekdayHeaders(processedHtml, lang));
+        setFilteredHtml(compact.html);
+        setDays(compact.days);
+        setActiveCol(compact.col);
+    }, [isMobile, pickedWeekday, plan.html, plan.category, currentWeek, filterEnabled, mergeEnabled, noMeetingCalendar, processHtml, filterPlanForCurrentWeek, addMeetingDates, lang]);
 
     // Efekt dla aktualizacji planu gdy zmienia się status cenzury lub inne stany
     useEffect(() => {
@@ -309,8 +370,18 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             const offsets = [...headerDoc.querySelectorAll('tr:first-child th')]
                 .map(th => weekdayOffset((th.textContent || '').split('(')[0].trim()));
             const todayColumn = offsets.indexOf((currentDay + 6) % 7);
+            // Next class with a certain date, from the whole-semester table
+            const fullTable = headerDoc.querySelector('table');
+            const upcoming = fullTable ? nextLesson(fullTable, warsawDate, source => ({
+                zjazdy: (source && plan.zjazdyBySource?.[source]) || plan.zjazdy,
+                meeting: source ? plan.meetingBySource?.[source] : plan.meeting,
+            })) : null;
+            const sameDay = upcoming && upcoming.date.toDateString() === warsawDate.toDateString();
+            const nextText = upcoming
+                ? `${sameDay ? t('lesson.today') : `${upcoming.date.toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'en' ? 'en-GB' : 'pl-PL', { weekday: 'short' })} ${formatShortDate(upcoming.date, lang)}`}, ${upcoming.start} · ${upcoming.title}`
+                : null;
             if (todayColumn < 1) {
-                onTimeSlotChange?.(currentDay === 0 || currentDay === 6 ? t('plan.weekend') : null, null);
+                onTimeSlotChange?.(null, nextText);
                 return;
             }
     
@@ -367,7 +438,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             }
     
             // Send current slot info even if empty
-            onTimeSlotChange?.(currentSlot, null);
+            onTimeSlotChange?.(currentSlot, nextText);
         };
 
         // Initial highlight with a small delay to ensure DOM is ready
@@ -385,7 +456,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
                 currentHighlightRef.current = null;
             }
         };
-    }, [plan, currentWeek, t]);
+    }, [plan, currentWeek, t, lang]);
 
     useEffect(() => {
         const checkStatus = async () => {
@@ -445,11 +516,29 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
 
             </div>
 
+            {/* Day tabs (phones) */}
+            {isMobile && days.length > 1 && (
+                <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1" role="tablist">
+                    {days.map(d => (
+                        <button
+                            key={d.col}
+                            type="button"
+                            role="tab"
+                            aria-selected={d.col === activeCol}
+                            onClick={() => setPickedWeekday(d.weekday)}
+                            className={`day-tab ${d.col === activeCol ? 'active' : ''} ${d.today ? 'today' : ''}`}
+                        >
+                            {d.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Table */}
             <div className="overflow-x-auto">
                 <div
                     ref={containerRef}
-                    className="relative min-w-[800px] lg:min-w-0"
+                    className="relative sm:min-w-[800px] lg:min-w-0"
                     id="plan-content"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(filteredHtml) }}
                 />

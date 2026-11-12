@@ -9,6 +9,13 @@ interface ActivitiesListProps {
   autoRefresh?: boolean;
 }
 
+// "New" means posted in the last week and not opened yet - otherwise every post of a
+// first-time visitor would carry the badge
+const isRecent = (createdAt?: string) => {
+  const time = createdAt ? new Date(createdAt).getTime() : NaN;
+  return !Number.isNaN(time) && Date.now() - time < 7 * 24 * 3600 * 1000;
+};
+
 export const ActivitiesList: React.FC<ActivitiesListProps> = ({
   limit = 10,
   autoRefresh = true
@@ -95,7 +102,7 @@ export const ActivitiesList: React.FC<ActivitiesListProps> = ({
         <ActivityCard
           key={activity.id}
           activity={activity}
-          isNew={!readActivities[activity.id]}
+          isNew={!readActivities[activity.id] && isRecent(activity.created_at)}
           onRead={handleActivityRead}
         />
       ))}

@@ -112,6 +112,12 @@ export const pl = {
     offline: 'Offline',
   },
   lesson: {
+    room: 'sala',
+    today: 'dziś',
+    now: 'Teraz',
+    upNext: 'Następne',
+    changeSelection: 'Zmień plan lub grupę',
+    hideSelection: 'Ukryj wybór',
     current: 'Aktualne zajęcia:',
     none: 'Brak aktualnych zajęć',
     next: 'Następne zajęcia:',
@@ -207,6 +213,7 @@ export const pl = {
     updating: 'Trwa aktualizacja',
   },
   activities: {
+    picture: 'Grafika',
     title: 'Aktualności',
     empty: 'Brak aktualnych aktywności',
     openFolder: 'Otwórz folder',

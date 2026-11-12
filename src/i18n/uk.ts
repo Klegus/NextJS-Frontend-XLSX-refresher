@@ -111,6 +111,12 @@ export const uk: Dict = {
     offline: 'Офлайн',
   },
   lesson: {
+    room: 'ауд.',
+    today: 'сьогодні',
+    now: 'Зараз',
+    upNext: 'Далі',
+    changeSelection: 'Змінити план або групу',
+    hideSelection: 'Сховати вибір',
     current: 'Поточне заняття:',
     none: 'Зараз занять немає',
     next: 'Наступне заняття:',
@@ -206,6 +212,7 @@ export const uk: Dict = {
     updating: 'Триває оновлення',
   },
   activities: {
+    picture: 'Зображення',
     title: 'Новини',
     empty: 'Актуальних новин немає',
     openFolder: 'Відкрити папку',
