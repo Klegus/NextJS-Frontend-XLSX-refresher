@@ -13,7 +13,7 @@ export const BlogSection: React.FC<{ bare?: boolean }> = ({ bare = false }) => {
   return (
     <section className={bare ? '' : 'glass-card overflow-hidden'}>
       <button type="button" onClick={toggle} aria-expanded={open} className="fold-row">
-        <span className="text-sm font-semibold text-ink">{t('activities.title')}</span>
+        <span className="text-sm font-medium text-ink">{t('activities.title')}</span>
         <span className={`chevron ${open ? 'open' : ''}`} aria-hidden="true" />
       </button>
       {open && (

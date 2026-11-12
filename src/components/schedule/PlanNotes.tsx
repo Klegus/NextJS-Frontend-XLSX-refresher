@@ -81,7 +81,7 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
       {/* Exams: short, so always in view */}
       <section className="px-4 sm:px-5 py-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-sm font-semibold text-ink">{t('notes.exams')}</h3>
+          <h3 className="text-sm font-medium text-ink">{t('notes.exams')}</h3>
           <Link href="/egzaminy" className="shrink-0 text-xs text-ink-muted hover:text-ink underline underline-offset-2">
             {t('exams.fullTimetable')}
           </Link>
@@ -104,7 +104,7 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
           <ul className="mt-3 space-y-1.5">
             {upcoming.map((e, i) => (
               <li key={i} className="text-sm text-ink flex gap-3">
-                <span className="font-semibold w-14 shrink-0 tabular-nums">
+                <span className="font-medium w-14 shrink-0 tabular-nums">
                   {new Date(`${e.date}T12:00:00`).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'short' })}
                 </span>
                 <span className="min-w-0">
@@ -119,13 +119,13 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
 
       {info.length > 0 && (infoShort ? (
         <section>
-          <h3 className="px-4 sm:px-5 pt-4 pb-2 text-sm font-semibold text-ink">{t('notes.info')}</h3>
+          <h3 className="px-4 sm:px-5 pt-4 pb-2 text-sm font-medium text-ink">{t('notes.info')}</h3>
           {infoBody}
         </section>
       ) : (
         <section>
           <button type="button" onClick={toggleInfo} aria-expanded={infoOpen} className="fold-row">
-            <span className="text-sm font-semibold text-ink">{t('notes.info')}</span>
+            <span className="text-sm font-medium text-ink">{t('notes.info')}</span>
             <span className={`chevron ${infoOpen ? 'open' : ''}`} aria-hidden="true" />
           </button>
           {infoOpen && infoBody}

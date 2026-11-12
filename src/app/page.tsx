@@ -309,7 +309,7 @@ export default function HomePage() {
         {/* Header: big before a plan is chosen, one line once the plan is on screen */}
         {plan ? (
           <header className="flex items-center gap-3 mb-4 sm:mb-5 pr-12">
-            <div className="shrink-0 w-10 h-10 bg-white rounded-xl shadow-glass ring-1 ring-black/[0.04] flex items-center justify-center overflow-hidden">
+            <div className="shrink-0 w-10 h-10 bg-white rounded-lg border border-black/[0.08] flex items-center justify-center overflow-hidden">
               <img
                 src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
                 alt={t('common.logoAlt')}
@@ -317,7 +317,7 @@ export default function HomePage() {
               />
             </div>
             <div className="min-w-0 flex-grow">
-              <h1 className="text-lg font-bold tracking-tight text-ink leading-tight truncate">{selection.faculty || t('header.title')}</h1>
+              <h1 className="text-lg font-semibold tracking-tight text-ink leading-tight truncate">{selection.faculty || t('header.title')}</h1>
               {selection.group && (
                 <p className="text-sm text-ink-muted truncate">
                   {selection.group}{selection.specialization ? ` · ${selection.specialization}` : ''}
@@ -335,15 +335,15 @@ export default function HomePage() {
           </header>
         ) : (
           <header className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 mb-6 bg-white rounded-3xl shadow-glass overflow-hidden ring-1 ring-black/[0.04]">
+            <div className="inline-flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 mb-6 bg-white rounded-2xl border border-black/[0.08] overflow-hidden">
               <img
                 src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
                 alt={t('common.logoAlt')}
                 className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
               />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-1.5">{t('header.title')}</h1>
-            <p className="text-xs text-ink-muted/80 mt-2 tracking-widest uppercase font-medium">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink mb-1.5">{t('header.title')}</h1>
+            <p className="text-sm text-ink-muted mt-1">
               {t('header.yearLabel', { years: new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}` })}
             </p>
           </header>

@@ -3,6 +3,7 @@ import { Activity } from '@/types/schedule';
 import { useLanguage } from '@/i18n';
 import { formatRelativeDate, parseServerDate } from '@/i18n/format';
 import { sanitizeHtml } from '@/lib/sanitize';
+import { Icon } from '@/components/ui/Icon';
 
 interface ActivityCardProps {
   activity: Activity;
@@ -38,7 +39,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({ activity, isNew = fa
   const rowContent = (
     <>
       <span className={`news-dot ${isNew ? 'is-new' : ''}`} aria-hidden="true" />
-      <span className="min-w-0 flex-grow text-sm font-medium text-ink truncate">
+      <span className="min-w-0 flex-grow text-sm text-ink truncate">
         {activityTitle(activity, t('activities.picture'))}
         {isNew && <span className="sr-only"> ({t('activities.new')})</span>}
       </span>
@@ -47,7 +48,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({ activity, isNew = fa
       </span>
       {opensInPlace
         ? <span className={`chevron ${isExpanded ? 'open' : ''}`} aria-hidden="true" />
-        : <span className="shrink-0 w-3 text-xs text-ink-muted text-center" aria-hidden="true">↗</span>}
+        : <span className="shrink-0 text-ink-muted"><Icon name="external" size={14} /></span>}
     </>
   );
 

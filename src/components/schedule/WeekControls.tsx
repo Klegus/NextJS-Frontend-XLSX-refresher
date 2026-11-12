@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Toggle } from '@/components/ui/Toggle';
+import { Icon } from '@/components/ui/Icon';
 import { SuggestionModal } from '@/components/ui/SuggestionModal';
 import { useAccessMode } from '@/components/auth/AccessContext';
 import { showToast } from '@/components/ui/toast';
@@ -150,11 +151,11 @@ interface WeekControlsProps {
   
     return (
       <div className="relative z-30 flex items-center gap-1 px-2 sm:px-3 py-1.5 border-b border-gray-100">
-        <button onClick={onPrevWeek} disabled={isPrevDisabled} aria-label={t('week.prevAria')} className="bar-btn">‹</button>
-        <div className="flex-grow text-center text-sm font-semibold text-ink tabular-nums">
+        <button onClick={onPrevWeek} disabled={isPrevDisabled} aria-label={t('week.prevAria')} className="bar-btn"><Icon name="chevron-left" /></button>
+        <div className="flex-grow text-center text-sm font-medium text-ink tabular-nums">
           {formatDate(currentWeek.start)} – {formatDate(currentWeek.end)}
         </div>
-        <button onClick={onNextWeek} disabled={isNextDisabled} aria-label={t('week.nextAria')} className="bar-btn">›</button>
+        <button onClick={onNextWeek} disabled={isNextDisabled} aria-label={t('week.nextAria')} className="bar-btn"><Icon name="chevron-right" /></button>
 
         {/* Everything used once in a while lives in one menu */}
         <div className="relative" ref={menuRef}>
@@ -165,7 +166,7 @@ interface WeekControlsProps {
             aria-expanded={menuOpen}
             className="bar-btn"
           >
-            ⋯
+            <Icon name="more" />
           </button>
           {menuOpen && (
             <div role="menu" className="plan-menu">

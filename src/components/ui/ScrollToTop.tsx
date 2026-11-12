@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 
 /** Floating "back to top" button, shown once the page is scrolled down (long plans on phones). */
 export const ScrollToTop: React.FC = () => {
@@ -25,10 +26,7 @@ export const ScrollToTop: React.FC = () => {
             className="scroll-top fixed bottom-4 right-3 z-40 w-11 h-11 flex items-center justify-center print:hidden"
             style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-                 strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
+            <Icon name="arrow-up" />
         </button>
     );
 };
