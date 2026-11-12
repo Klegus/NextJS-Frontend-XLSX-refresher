@@ -1,4 +1,5 @@
 'use client';
+import { flushSync } from 'react-dom';
 
 import { useState, useEffect, useMemo } from 'react';
 import { MaintenancePage } from '@/components/status/MaintenancePage';
@@ -47,6 +48,16 @@ export default function HomePage() {
   const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const [selection, setSelection] = useState<Partial<SelectionState>>({});
   const [selectorOpen, setSelectorOpen] = useState(false);
+  // Printing shows the whole-semester table: the switch happens before the browser lays
+  // the page out for paper (menu item or Ctrl+P) and is undone afterwards
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const before = () => flushSync(() => setPrinting(true));
+    const after = () => setPrinting(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, []);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [isPlanMixed, setIsPlanMixed] = useState<boolean>(false);
   const [planMetadata, setPlanMetadata] = useState<any>(null);
@@ -308,7 +319,7 @@ export default function HomePage() {
       <div className={`max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 ${plan ? 'pt-3 sm:pt-5' : 'pt-10 sm:pt-14'} pb-6 relative`}>
         {/* Header: big before a plan is chosen, one line once the plan is on screen */}
         {plan ? (
-          <header className="flex items-center gap-3 mb-4 sm:mb-5 pr-12">
+          <header className="flex items-center gap-3 mb-4 sm:mb-5 pr-12 print:hidden">
             <div className="shrink-0 w-10 h-10 bg-white rounded-lg border border-black/[0.08] flex items-center justify-center overflow-hidden">
               <img
                 src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
@@ -359,11 +370,11 @@ export default function HomePage() {
         {/* Main Content Grid */}
         <div className={`${
           plan
-            ? "grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
+            ? "grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] print:block"
             : "flex justify-center"
         } gap-4 lg:gap-5 max-w-full relative`}>
           {/* Selection Controls */}
-          <div>
+          <div className="print:hidden">
             <div className={`glass-card p-4 sm:p-5 w-full sticky top-4 ${plan && !selectorOpen ? 'hidden lg:block' : ''}`}>
               <SelectionControls
                 onSelectionChange={handleSelectionChange}
@@ -392,7 +403,12 @@ export default function HomePage() {
             {plan && (
               <div className="space-y-4">
                 {/* One card: week bar, what is next, the plan */}
-                <div className="glass-card">
+                <div className="glass-card print-sheet">
+                {/* Paper: a title instead of the controls */}
+                <div className="hidden print:block print-title">
+                  {selection.faculty} · {selection.selectedGroups?.length ? selection.selectedGroups.join(', ') : selection.group}
+                  <span> · WSPA Lublin · {t('week.printed')} {new Date().toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'en' ? 'en-GB' : 'pl-PL')}</span>
+                </div>
                 <WeekControls
                   onPrevWeek={() => handleWeekChange('prev')}
                   onNextWeek={() => handleWeekChange('next')}
@@ -423,13 +439,14 @@ export default function HomePage() {
                       setCurrentTimeSlot(current);
                       setNextTimeSlot(next);
                     }}
-                    filterEnabled={filterEnabled}
+                    filterEnabled={filterEnabled && !printing}
                     mergeEnabled={mergeEnabled}
+                    printing={printing}
                   />
                 </div>
                 </div>
                 {/* One card: everything else, a line each */}
-                <div className="glass-card overflow-hidden divide-y divide-gray-100">
+                <div className="glass-card overflow-hidden divide-y divide-gray-100 print:hidden">
                   <PlanNotes
                     notes={plan.notes}
                     planId={selection.plan}
@@ -450,7 +467,7 @@ export default function HomePage() {
         )}
 
         {/* Footer */}
-        <footer className="mt-8 pt-4 text-center text-xs text-ink-muted">
+        <footer className="mt-8 pt-4 text-center text-xs text-ink-muted print:hidden">
           {t('footer.title')} · {t('footer.unofficial')} · {t('footer.madeFor', { year: new Date().getFullYear() })}
         </footer>
       </div>

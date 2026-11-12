@@ -82,6 +82,8 @@ export const en: Dict = {
     },
   },
   week: {
+    print: 'Print the plan',
+    printed: 'printed',
     more: 'More',
     updated: 'Plan downloaded',
     prev: 'Previous',

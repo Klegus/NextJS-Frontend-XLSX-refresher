@@ -150,7 +150,7 @@ interface WeekControlsProps {
     };
   
     return (
-      <div className="relative z-30 flex items-center gap-1 px-2 sm:px-3 py-1.5 border-b border-gray-100">
+      <div className="relative z-30 flex items-center gap-1 px-2 sm:px-3 py-1.5 border-b border-gray-100 print:hidden">
         <button onClick={onPrevWeek} disabled={isPrevDisabled} aria-label={t('week.prevAria')} className="bar-btn"><Icon name="chevron-left" /></button>
         <div className="flex-grow text-center text-sm font-medium text-ink tabular-nums">
           {formatDate(currentWeek.start)} – {formatDate(currentWeek.end)}
@@ -186,6 +186,10 @@ interface WeekControlsProps {
               {planHtml && (
                 <button role="menuitem" className="plan-menu-item" title={t('week.calendarTitle')}
                   onClick={() => { setMenuOpen(false); handleCalendarSubscription(); }}>{t('week.calendar')}</button>
+              )}
+              {planHtml && (
+                <button role="menuitem" className="plan-menu-item"
+                  onClick={() => { setMenuOpen(false); window.print(); }}>{t('week.print')}</button>
               )}
               <button role="menuitem" className="plan-menu-item"
                 onClick={() => { setMenuOpen(false); setShowSuggestion(true); }}>{t('plan.suggest')}</button>

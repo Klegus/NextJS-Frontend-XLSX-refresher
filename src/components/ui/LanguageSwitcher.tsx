@@ -53,7 +53,7 @@ export const LanguageSwitcher: React.FC = () => {
 
   return (
     <div ref={ref} role="group" aria-label={t('lang.label')}
-      className="absolute top-3 right-3 z-40 glass-card !rounded-full flex items-center gap-0.5 p-1">
+      className="absolute top-3 right-3 z-40 glass-card !rounded-full flex items-center gap-0.5 p-1 print:hidden">
       {open && LANGS.filter(code => code !== lang).map(code => (
         <button key={code} type="button" lang={code} aria-label={t(`lang.${code}`)} title={t(`lang.${code}`)}
           onClick={() => { setLang(code); setOpen(false); }} className={`${flagButton} opacity-70 hover:opacity-100`}>

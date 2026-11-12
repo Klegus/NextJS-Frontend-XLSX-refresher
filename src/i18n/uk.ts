@@ -82,6 +82,8 @@ export const uk: Dict = {
     },
   },
   week: {
+    print: 'Друкувати розклад',
+    printed: 'друк',
     more: 'Більше',
     updated: 'План завантажено',
     prev: 'Попередній',

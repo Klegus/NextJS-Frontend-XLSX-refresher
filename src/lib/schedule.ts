@@ -188,19 +188,54 @@ export const formatLesson = (el: Element, labels: { online: string; room: string
 // ─── Next class ────────────────────────────────────────────────────────────
 
 export interface NextLesson { date: Date; start: string; title: string }
+export interface CurrentLesson { title: string; row: number; col: number }
 
-const timeOf = (text: string): { start: number; label: string } | null => {
-  const m = text.replace(/\s+/g, '').match(/^(\d{1,2})[:.]?(\d{2})-/);
-  return m ? { start: Number(m[1]) * 60 + Number(m[2]), label: `${m[1]}:${m[2]}` } : null;
+const timeOf = (text: string): { start: number; end: number; label: string } | null => {
+  const m = text.replace(/\s+/g, '').match(/^(\d{1,2})[:.]?(\d{2})[-–](\d{1,2})[:.]?(\d{2})/);
+  return m ? { start: Number(m[1]) * 60 + Number(m[2]), end: Number(m[3]) * 60 + Number(m[4]), label: `${m[1]}:${m[2]}` } : null;
+};
+
+type CalendarOf = (source: string | null) => { zjazdy?: Record<string, string[]>; meeting?: string };
+const sameText = (text: string) => text.replace(/\s+/g, ' ').trim();
+const unitText = (unit: Element) => (unit.textContent || '').replace(/^\s*\[[^\]]*\]\s*/, '');
+
+/** "Subject – type · sala 206" of a class, for the now / next line. */
+export const lessonLabel = (text: string): string => {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const parts = parseLesson(lines);
+  if (!parts) return '';
+  const head = parts.type ? `${parts.subject} – ${parts.type}` : parts.subject.slice(0, 80);
+  return `${head}${parts.room ? ` · sala ${parts.room}` : ''}${parts.online ? ' · on-line' : ''}`;
+};
+
+/** Classes going on at `now` (whole-semester table, certain dates only), with the table
+ * position of their cell. */
+export const currentLessons = (table: Element, now: Date, calendarOf: CalendarOf): (CurrentLesson & { text: string })[] => {
+  const rows = [...table.querySelectorAll('tr')];
+  if (rows.length < 2) return [];
+  const offsets = [...rows[0].children].map(th => weekdayOffset((th.textContent || '').split('(')[0].trim()));
+  const col = offsets.indexOf((now.getDay() + 6) % 7);
+  if (col < 1) return [];
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const found: (CurrentLesson & { text: string })[] = [];
+  rows.forEach((tr, row) => {
+    const time = timeOf(tr.children[0]?.textContent || '');
+    const cell = tr.children[col];
+    if (!row || !time || !cell || nowMin < time.start || nowMin >= time.end) return;
+    for (const unit of lessonsOf(cell)) {
+      const text = unitText(unit);
+      const cal = calendarOf(sourceOf(unit));
+      if (text.trim() && heldOn(text, date, cal.zjazdy, cal.meeting, true)) found.push({ title: lessonLabel(text), row, col, text: sameText(text) });
+    }
+  });
+  return found;
 };
 
 /** First class after `now` within the next `days` days, from the whole-semester table.
- * Only classes whose date is certain (strict) count. */
-export const nextLesson = (
-  table: Element, now: Date,
-  calendarOf: (source: string | null) => { zjazdy?: Record<string, string[]>; meeting?: string },
-  days = 21,
-): NextLesson | null => {
+ * Only classes whose date is certain (strict) count; the rest of a class going on now
+ * (`skip`, its later hours today) is not "next". */
+export const nextLesson = (table: Element, now: Date, calendarOf: CalendarOf, days = 21, skip: string[] = []): NextLesson | null => {
   const rows = [...table.querySelectorAll('tr')];
   if (rows.length < 2) return null;
   const offsets = [...rows[0].children].map(th => weekdayOffset((th.textContent || '').split('(')[0].trim()));
@@ -215,13 +250,11 @@ export const nextLesson = (
       const cell = cells[col];
       if (!time || !cell || (d === 0 && time.start <= nowMin)) continue;
       for (const unit of lessonsOf(cell)) {
-        const text = (unit.textContent || '').replace(/^\s*\[[^\]]*\]\s*/, '');
-        if (!text.trim()) continue;
+        const text = unitText(unit);
+        if (!text.trim() || (d === 0 && skip.includes(sameText(text)))) continue;
         const cal = calendarOf(sourceOf(unit));
         if (!heldOn(text, date, cal.zjazdy, cal.meeting, true)) continue;
-        const first = text.split('\n').map(l => l.trim()).find(Boolean) || '';
-        const head = first.match(HEAD_RE);
-        return { date, start: time.label, title: head ? `${head[1].trim()} – ${head[2].toLowerCase()}` : first.slice(0, 80) };
+        return { date, start: time.label, title: lessonLabel(text) };
       }
     }
   }

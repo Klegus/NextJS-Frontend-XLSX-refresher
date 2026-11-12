@@ -83,6 +83,8 @@ export const pl = {
     },
   },
   week: {
+    print: 'Drukuj plan',
+    printed: 'wydruk',
     more: 'Więcej',
     updated: 'Plan pobrany',
     prev: 'Poprzedni',

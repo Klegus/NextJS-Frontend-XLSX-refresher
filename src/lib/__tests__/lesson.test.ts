@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { formatLesson, nextLesson, parseLesson } from '@/lib/schedule';
+import { currentLessons, formatLesson, nextLesson, parseLesson } from '@/lib/schedule';
 
 describe('parseLesson', () => {
   it('splits the lines of a class into its parts', () => {
@@ -74,5 +74,21 @@ describe('nextLesson', () => {
 
   it('returns nothing when no meeting calendar dates the classes', () => {
     expect(nextLesson(table(), new Date(2026, 9, 7, 10, 0), () => ({}))).toBeNull();
+  });
+
+  it('does not call the later hours of the class going on now "next"', () => {
+    const d = document.createElement('div');
+    const cls = 'Rachunek - ćwiczenia 30h\nmgr K. G.\nsala 224A';
+    d.innerHTML = `<table><tr><th>Godziny</th><th>Czwartek</th></tr>
+      <tr><td>15<sup>15</sup> - 16<sup>00</sup></td><td>${cls}</td></tr>
+      <tr><td>16<sup>05</sup> - 16<sup>50</sup></td><td>${cls}</td></tr>
+      <tr><td>17<sup>00</sup> - 17<sup>45</sup></td><td>${cls}</td></tr>
+      <tr><td>18<sup>45</sup> - 19<sup>30</sup></td><td>Grafika - wykład\ndr X. Y.</td></tr></table>`;
+    const t = d.querySelector('table')!;
+    const now = new Date(2026, 10, 12, 16, 27); // Thu 12.11, during the class
+    const current = currentLessons(t, now, () => ({}));
+    expect(current.map(c => [c.title, c.row, c.col])).toEqual([['Rachunek – ćwiczenia · sala 224A', 2, 1]]);
+    const next = nextLesson(t, now, () => ({}), 21, current.map(c => c.text))!;
+    expect([next.start, next.title]).toEqual(['18:45', 'Grafika – wykład']);
   });
 });

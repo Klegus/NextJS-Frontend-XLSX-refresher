@@ -707,3 +707,32 @@ button.fold-row:hover { background-color: rgba(0,0,0,0.02) !important; }
 .news-row:hover .text-ink { text-decoration: underline; text-underline-offset: 3px; }
 .news-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 9999px; background: transparent; }
 .news-dot.is-new { background: var(--wspia-red); }
+
+/* ─── An even timetable grid ───────────────────────────── */
+#plan-content table { table-layout: fixed; width: 100%; }
+#plan-content th:first-child, #plan-content td:first-child { width: 5rem; }
+#plan-content td:first-child { height: 2.75rem; white-space: nowrap; }
+
+/* ─── Paper: the whole-semester table and nothing else ─── */
+.print-title { padding: 0 0 8px; font-size: 12pt; font-weight: 600; color: #000; }
+.print-title span { font-weight: 400; color: #444; font-size: 9pt; }
+@page { size: A4 landscape; margin: 9mm; }
+@media print {
+  html, body { background: #fff !important; }
+  main { padding: 0 !important; min-height: 0 !important; }
+  main > div { max-width: none !important; padding: 0 !important; }
+  .print-sheet { border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  .print-sheet > div { padding: 0 !important; overflow: visible !important; }
+  #plan-content { min-width: 0 !important; overflow: visible !important; }
+  #plan-content table { font-size: 7.5pt !important; }
+  #plan-content tr { break-inside: avoid; }
+  #plan-content th { font-size: 8pt; padding: 2px 4px 4px; color: #000; }
+  #plan-content td { border-top: 0.5pt solid #bbb; }
+  #plan-content td:not(:first-child) { padding: 1.5pt !important; border-left: 0.5pt solid #ddd; }
+  #plan-content td:first-child { width: 4rem; height: auto; padding: 3pt 4pt 3pt 0 !important; font-size: 7pt; color: #000; }
+  .lesson-card { padding: 2pt 4pt; border: 0.5pt solid #999; border-radius: 3pt; background: #fff !important; line-height: 1.25; }
+  .lesson-subject { font-size: 7.5pt; font-weight: 600; color: #000; }
+  .lesson-line, .lesson-person, .lesson-when, .lesson-note { margin-top: 0; font-size: 6.5pt; color: #222; }
+  td.current-time-highlight .lesson-card { box-shadow: none; border-color: #999 !important; }
+  #plan-content th.today-col { color: #000 !important; }
+}

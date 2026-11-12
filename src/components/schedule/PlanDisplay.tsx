@@ -5,7 +5,7 @@ import { useLanguage, localizeWeekdayHeaders } from '@/i18n';
 import { formatShortDate, formatFullDate } from '@/i18n/format';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { hasMeetingNumbers } from '@/lib/meetings';
-import { formatLesson, nextLesson } from '@/lib/schedule';
+import { formatLesson, nextLesson, currentLessons } from '@/lib/schedule';
 import { weekdayOffset, meetingsInCell, datesInCell, heldOn, meetingDates, lessonsOf, sourceOf } from '@/lib/schedule';
 
 interface PlanDisplayProps {
@@ -18,6 +18,7 @@ interface PlanDisplayProps {
   // the toolbar above the plan owns both switches
   filterEnabled: boolean;
   mergeEnabled: boolean;
+  printing?: boolean; // the whole plan on paper: every day, no day tabs
 }
 
 export const PlanDisplay: React.FC<PlanDisplayProps> = ({
@@ -26,6 +27,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     onTimeSlotChange,
     filterEnabled,
     mergeEnabled,
+    printing = false,
 }) => {
     const { t, lang } = useLanguage();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -265,7 +267,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         // the whole-semester view keeps every day; the week view only days with classes
         const visible = filterEnabled && shown.length ? shown : found;
         let col: number | null = null;
-        if (isMobile && visible.length) {
+        if (isMobile && !printing && visible.length) {
             col = (visible.find(d => d.weekday === pickedWeekday) || visible.find(d => d.today)
                 || visible.find(d => thisWeek && d.weekday > todayOffset) || visible[0]).col;
         }
@@ -302,12 +304,15 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         const headers = [...new DOMParser().parseFromString(localized, 'text/html').querySelectorAll('tr:first-child > *')]
             .map(th => (th.textContent || '').trim());
         setFilteredHtml(localized);
-        setDays(compact.days.map(d => {
+        const nextDays = compact.days.map(d => {
             const name = headers[d.col] || d.label, date = name.match(/\(([^)]+)\)/)?.[1];
             return { ...d, label: `${name.slice(0, 3)}${date ? ` ${date}` : ''}` };
-        }));
+        });
+        // keep the same array when nothing changed: a new one every time re-rendered the
+        // component, which ran this again - the table was redrawn in an endless loop
+        setDays(prev => JSON.stringify(prev) === JSON.stringify(nextDays) ? prev : nextDays);
         setActiveCol(compact.col);
-    }, [isMobile, pickedWeekday, plan.html, plan.category, currentWeek, filterEnabled, mergeEnabled, noMeetingCalendar, processHtml, filterPlanForCurrentWeek, addMeetingDates, lang]);
+    }, [isMobile, printing, pickedWeekday, plan.html, plan.category, currentWeek, filterEnabled, mergeEnabled, noMeetingCalendar, processHtml, filterPlanForCurrentWeek, addMeetingDates, lang]);
 
     // Efekt dla aktualizacji planu gdy zmienia się status cenzury lub inne stany
     useEffect(() => {
@@ -322,87 +327,42 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     
             // Użyj czasu warszawskiego zamiast lokalnego
             const warsawDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
-            const currentDay = warsawDate.getDay();
-            const currentTime = warsawDate.getHours() * 60 + warsawDate.getMinutes();
     
             const table = containerRef.current.querySelector('table');
             if (!table) return;
     
-            // Today's column from the (Polish) day headers of the plan - weekend studies
-            // have Thu-Sun or Fri-Sun columns, so the column is not getDay()
-            const headerDoc = new DOMParser().parseFromString(plan.html || '', 'text/html');
-            const offsets = [...headerDoc.querySelectorAll('tr:first-child th')]
-                .map(th => weekdayOffset((th.textContent || '').split('(')[0].trim()));
-            const todayColumn = offsets.indexOf((currentDay + 6) % 7);
-            // Next class with a certain date, from the whole-semester table
-            const fullTable = headerDoc.querySelector('table');
-            const upcoming = fullTable ? nextLesson(fullTable, warsawDate, source => ({
+            // Now and next come from the whole-semester plan and today's date, so they are
+            // right whichever week is on screen
+            const fullTable = new DOMParser().parseFromString(plan.html || '', 'text/html').querySelector('table');
+            const calendarOf = (source: string | null) => ({
                 zjazdy: (source && plan.zjazdyBySource?.[source]) || plan.zjazdy,
                 meeting: source ? plan.meetingBySource?.[source] : plan.meeting,
-            })) : null;
+            });
+            const current = fullTable ? currentLessons(fullTable, warsawDate, calendarOf) : [];
+            const upcoming = fullTable ? nextLesson(fullTable, warsawDate, calendarOf, 21, current.map(c => c.text)) : null;
             const sameDay = upcoming && upcoming.date.toDateString() === warsawDate.toDateString();
             const nextText = upcoming
                 ? `${sameDay ? t('lesson.today') : `${upcoming.date.toLocaleDateString(lang === 'uk' ? 'uk-UA' : lang === 'en' ? 'en-GB' : 'pl-PL', { weekday: 'short' })} ${formatShortDate(upcoming.date, lang)}`}, ${upcoming.start} · ${upcoming.title}`
                 : null;
-            if (todayColumn < 1) {
-                onTimeSlotChange?.(null, nextText);
-                return;
-            }
-    
-            // Remove highlight from previous cell
+
             if (currentHighlightRef.current) {
                 currentHighlightRef.current.classList.remove('current-time-highlight');
                 currentHighlightRef.current = null;
             }
-    
-            // Find current time slot
-            const rows = table.querySelectorAll('tr');
-            let currentSlot: string | null = null;
-    
-            for (let i = 1; i < rows.length; i++) {
-                const cells = rows[i].querySelectorAll('td');
-                if (cells.length === 0) continue;
-    
-                const timeCell = cells[0];
-                if (!timeCell) continue;
-    
-                const timeParts = timeCell.textContent?.trim().split('-') || [];
-                if (timeParts.length !== 2) continue;
-    
-                const startTime = convertTimeToMinutes(timeParts[0]);
-                const endTime = convertTimeToMinutes(timeParts[1]);
-    
-                if (currentTime >= startTime && currentTime < endTime) {
-                    const dayCell = rows[i].cells[todayColumn];
-                    // only classes held today - plans that list dates or meetings show
-                    // every date in the cell when the week filter is off
-                    const held = (dayCell ? lessonsOf(dayCell) : [])
-                        .filter(el => {
-                            const source = sourceOf(el);
-                            return el.textContent?.trim() && heldOn(el.textContent, warsawDate,
-                                (source && plan.zjazdyBySource?.[source]) || plan.zjazdy,
-                                source ? plan.meetingBySource?.[source] : plan.meeting, true);
-                        })
-                        .map(el => (el.textContent || '').replace(/^\s*\[[^\]]*\]\s*/, '').trim());
-                    if (dayCell && held.length && dayCell.innerHTML.trim() !== "&nbsp;") {
-                        // Only highlight non-empty cells
-                        dayCell.classList.add('current-time-highlight');
-                        currentHighlightRef.current = dayCell;
-                        currentSlot = held.join(' · ');
-                        
-                        // Automatically center the view on non-empty cells
-                        dayCell.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'center',
-                            inline: 'center'
-                        });
+            // The mark in the table only when this week is on screen
+            const thisWeek = !currentWeek || (warsawDate >= currentWeek.start && warsawDate <= new Date(currentWeek.end.getTime() + 86400000));
+            if (current.length && thisWeek) {
+                const rows = table.querySelectorAll('tr');
+                // a merged class lives in the first cell of its span
+                for (let r = current[0].row; r >= 1; r--) {
+                    const cell = rows[r]?.cells[current[0].col];
+                    if (cell && cell.style.display !== 'none') {
+                        if (cell.textContent?.trim()) { cell.classList.add('current-time-highlight'); currentHighlightRef.current = cell; }
                         break;
                     }
                 }
             }
-    
-            // Send current slot info even if empty
-            onTimeSlotChange?.(currentSlot, nextText);
+            onTimeSlotChange?.(current.length ? current.map(c => c.title).join(' · ') : null, nextText);
         };
 
         // Initial highlight with a small delay to ensure DOM is ready
@@ -420,7 +380,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
                 currentHighlightRef.current = null;
             }
         };
-    }, [plan, currentWeek, t, lang]);
+    }, [plan, currentWeek, t, lang, filteredHtml]);  // the mark is set again whenever the table is redrawn
 
     return (
         <div className="p-4 sm:p-5">
@@ -429,7 +389,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             )}
 
             {/* Day tabs (phones) */}
-            {isMobile && days.length > 1 && (
+            {isMobile && !printing && days.length > 1 && (
                 <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1" role="tablist">
                     {days.map(d => (
                         <button
