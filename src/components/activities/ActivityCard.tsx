@@ -39,7 +39,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({ activity, isNew = fa
   const rowContent = (
     <>
       <span className={`news-dot ${isNew ? 'is-new' : ''}`} aria-hidden="true" />
-      <span className="min-w-0 flex-grow text-sm text-ink truncate">
+      <span className="relative min-w-0 flex-grow text-sm text-ink truncate">
         {activityTitle(activity, t('activities.picture'))}
         {isNew && <span className="sr-only"> ({t('activities.new')})</span>}
       </span>

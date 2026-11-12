@@ -106,7 +106,8 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             const date = new Date(weekRange.start);
             date.setDate(weekRange.start.getDate() + offset);
             columnDates[index] = date;
-            cell.textContent = `${name} (${formatShortDate(date, lang)})`;
+            // the week is named in the bar above - the header is just the day
+            cell.textContent = name;
         });
 
         // Sheets of weekend / part-time meetings: most classes list meeting numbers or dates.
@@ -410,7 +411,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
             <div className="overflow-x-auto">
                 <div
                     ref={containerRef}
-                    className="relative sm:min-w-[800px] lg:min-w-0"
+                    className="relative min-w-0"
                     id="plan-content"
                     data-view={filterEnabled && !noMeetingCalendar ? 'week' : 'all'}
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(filteredHtml) }}

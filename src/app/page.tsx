@@ -299,7 +299,7 @@ export default function HomePage() {
         newDate.setDate(newDate.getDate() + 7);
         return getWeekRange(newDate);
       });
-    } else if (direction === 'prev' && weekOffset > 0) {
+    } else if (direction === 'prev') {  // earlier weeks too, in every kind of plan
       setWeekOffset(prev => prev - 1);
       setCurrentWeek(prev => {
         const newDate = new Date(prev.start);
@@ -413,7 +413,7 @@ export default function HomePage() {
                   onPrevWeek={() => handleWeekChange('prev')}
                   onNextWeek={() => handleWeekChange('next')}
                   currentWeek={currentWeek}
-                  isPrevDisabled={weekOffset === 0}
+                  isPrevDisabled={false}
                   isNextDisabled={false}
                   planHtml={displayPlan?.html}
                   mergeEnabled={mergeEnabled}
