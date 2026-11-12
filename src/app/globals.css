@@ -160,9 +160,10 @@ select:focus {
 }
 
 /* ─── Animations ───────────────────────────────────────── */
+/* slide only: content must not depend on an animation to become visible */
 @keyframes slideDownSmooth {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(-6px); }
+  to { transform: translateY(0); }
 }
 
 .animate-slideDown {
