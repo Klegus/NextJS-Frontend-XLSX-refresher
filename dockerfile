@@ -10,8 +10,9 @@ RUN apk add --no-cache python3 make g++
 COPY package*.json ./
 RUN npm ci --legacy-peer-deps
 
-# Kopiuj kod i build
+# Kopiuj kod, testy (zepsuty test zatrzymuje build i deploy) i build
 COPY . .
+RUN npm test
 RUN npm run build
 
 # Stage 2: Runtime - standalone server only (no node_modules install, no sources)
