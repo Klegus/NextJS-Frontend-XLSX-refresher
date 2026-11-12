@@ -86,6 +86,8 @@ export const en: Dict = {
     printed: 'printed',
     more: 'More',
     updated: 'Plan downloaded',
+    staleChanged: 'The plan on PUW changed on {date} and the new version is being checked. Below is the previous one – it may differ from the current plan.',
+    staleUnreachable: 'The plan could not be fetched from PUW since {date}. Below is the last version we have – it may have changed.',
     prev: 'Previous',
     next: 'Next',
     prevAria: 'Previous week',

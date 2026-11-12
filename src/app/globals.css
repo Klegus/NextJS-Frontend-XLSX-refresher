@@ -628,6 +628,10 @@ td.lesson > .lesson-card:only-child { height: 100%; }
 #plan-content td.today-cell { background-color: transparent; }
 
 /* now / next card */
+/* The published plan may be older than the file on PUW */
+.plan-stale { margin: 0; padding: 0.625rem 1.25rem; font-size: 0.8125rem; line-height: 1.45; color: var(--ink); background: var(--wspia-red-soft); border-bottom: 1px solid var(--wspia-light-gray); }
+.plan-stale::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 9999px; background: var(--wspia-red); vertical-align: 1px; }
+
 .lesson-now-badge, .lesson-next-badge { flex-shrink: 0; width: 4.5rem; font-size: 0.8125rem; color: var(--ink-muted); }
 .lesson-now-badge { color: var(--wspia-red); font-weight: 500; }
 .lesson-now-badge::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 9999px; background: var(--wspia-red); vertical-align: 1px; }

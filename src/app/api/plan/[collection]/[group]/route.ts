@@ -71,6 +71,7 @@ export async function GET(
       ...(parts?.length ? { parts } : {}),
       ...(data.meeting ? { meeting: String(data.meeting) } : {}),
       ...(data.zjazdy ? { zjazdy: data.zjazdy } : {}),
+      ...(data.stale ? { stale: data.stale } : {}),
     });
 
   } catch (error) {

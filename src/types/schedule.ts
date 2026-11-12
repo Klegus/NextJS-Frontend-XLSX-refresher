@@ -24,7 +24,13 @@ export interface Plan {
   meeting?: string; // the meeting of this sheet when the plan has one sheet per meeting
   meetingBySource?: Record<string, string | undefined>; // merged plans: meeting of each sheet
   zjazdy?: Record<string, string[]>; // meeting number -> ISO dates (plans listing "zj.2,3")
+  stale?: PlanStale; // the published version may be older than the file on PUW
   zjazdyBySource?: Record<string, Record<string, string[]> | undefined>; // merged plans: calendar of each sheet
+}
+
+export interface PlanStale {
+  since?: string | null;
+  kind: 'changed' | 'unreachable'; // the file is known to differ / could not be fetched
 }
 
 export interface PlanPart {

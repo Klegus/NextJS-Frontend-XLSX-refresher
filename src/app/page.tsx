@@ -18,7 +18,7 @@ import { PlanChanges } from '@/components/schedule/PlanChanges';
 import { PlanNotes } from '@/components/schedule/PlanNotes';
 import { ScrollToTop } from '@/components/ui/ScrollToTop';
 import { useLanguage, TKey } from '@/i18n';
-import { timeSinceUpdate } from '@/i18n/format';
+import { formatShortDate, parseServerDate, timeSinceUpdate } from '@/i18n/format';
 
 // Sheets of a plan published in parts, one source per group: "zajęcia on-line",
 // "zjazd 5" or "zajęcia on-line: <group>" when a sheet brings several groups
@@ -178,6 +178,7 @@ export default function HomePage() {
               } : {}),
               notes: response.notes,
               zjazdy: response.zjazdy,
+              stale: response.stale,
               timestamp: response.timestamp,
               category: response.category || selection.category || null,
               mixed: true
@@ -427,6 +428,12 @@ export default function HomePage() {
                   onShowChanges={() => setShowChanges(true)}
                   updatedText={timeSinceUpdate(plan.timestamp, lang)}
                 />
+                {plan.stale && (
+                  <p role="status" className="plan-stale print:hidden">
+                    {t(plan.stale.kind === 'changed' ? 'week.staleChanged' : 'week.staleUnreachable',
+                      { date: plan.stale.since ? formatShortDate(parseServerDate(plan.stale.since), lang) : '' })}
+                  </p>
+                )}
                 <CurrentLessonInfo
                   currentTimeSlot={currentTimeSlot}
                   nextTimeSlot={nextTimeSlot}

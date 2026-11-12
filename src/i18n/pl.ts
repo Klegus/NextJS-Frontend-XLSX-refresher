@@ -87,6 +87,8 @@ export const pl = {
     printed: 'wydruk',
     more: 'Więcej',
     updated: 'Plan pobrany',
+    staleChanged: 'Plan na PUW zmienił się {date} i sprawdzamy nową wersję. Poniżej poprzednia – może różnić się od aktualnej.',
+    staleUnreachable: 'Od {date} nie udaje się pobrać planu z PUW. Poniżej ostatnia pobrana wersja – mogła się zmienić.',
     prev: 'Poprzedni',
     next: 'Następny',
     prevAria: 'Poprzedni tydzień',
