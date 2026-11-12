@@ -98,6 +98,7 @@ export const uk: Dict = {
     openingCalendarCopied: 'Відкриваємо календар... Посилання також скопійовано в буфер обміну.',
   },
   plan: {
+    hours: 'Години',
     filterWeek: 'Фільтрувати тиждень',
     noMeetingCalendar: "Університет не опублікував дати з'їздів – показано весь семестр",
     lessonDates: "Дати",

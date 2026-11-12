@@ -677,3 +677,16 @@ button.day-tab.active {
   #plan-content td:first-child { padding: 10px 6px !important; }
   #plan-content thead th, #plan-content th { position: static; }
 }
+
+/* ─── Back to top ──────────────────────────────────────── */
+/* see-through until used, so it does not hide the content under it; the page keeps
+   room at the bottom so the footer is never covered */
+button.scroll-top {
+  border-radius: 9999px !important;
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  color: var(--wspia-gray);
+  opacity: 0.75;
+}
+button.scroll-top:hover, button.scroll-top:focus-visible, button.scroll-top:active { opacity: 1; background-color: #fff !important; }
+main { padding-bottom: 3.5rem; }

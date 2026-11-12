@@ -293,6 +293,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         if (!table) return { html, days: [], col: null as number | null };
         const rows = [...table.querySelectorAll('tr')];
         const header = [...rows[0].children] as HTMLElement[];
+        if (header[0]) header[0].textContent = t('plan.hours');
         const body = rows.slice(1);
         const filled = (r: Element, c: number) => !!(r.children[c]?.textContent || '').trim();
         const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Warsaw' }));
@@ -339,9 +340,17 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         }
         processedHtml = mergeVertically(processedHtml);
         
-        const compact = compactTable(localizeWeekdayHeaders(processedHtml, lang));
-        setFilteredHtml(compact.html);
-        setDays(compact.days);
+        // Days are recognised by their Polish names, so the table is compacted first and
+        // translated after; the tab labels then come from the translated headers
+        const compact = compactTable(processedHtml);
+        const localized = localizeWeekdayHeaders(compact.html, lang);
+        const headers = [...new DOMParser().parseFromString(localized, 'text/html').querySelectorAll('tr:first-child > *')]
+            .map(th => (th.textContent || '').trim());
+        setFilteredHtml(localized);
+        setDays(compact.days.map(d => {
+            const name = headers[d.col] || d.label, date = name.match(/\(([^)]+)\)/)?.[1];
+            return { ...d, label: `${name.slice(0, 3)}${date ? ` ${date}` : ''}` };
+        }));
         setActiveCol(compact.col);
     }, [isMobile, pickedWeekday, plan.html, plan.category, currentWeek, filterEnabled, mergeEnabled, noMeetingCalendar, processHtml, filterPlanForCurrentWeek, addMeetingDates, lang]);
 

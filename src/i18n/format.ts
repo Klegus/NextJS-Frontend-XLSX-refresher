@@ -45,7 +45,10 @@ const translateVariantPart = (part: string, lang: Lang): string | null => {
 // Buduje przetłumaczoną etykietę z pól strukturalnych; po polsku zwraca short_name bez zmian.
 // Gdy brakuje pól albo wartość jest nieznana – fallback na short_name/name z backendu.
 export const formatPlanLabel = (plan: PlanLabelSource, category: string | undefined, lang: Lang): string => {
-  const fallback = plan.short_name || plan.name;
+  // The mode of study is already chosen in the first list - repeating it only makes the
+  // label too long for the plan list ("rok 4, semestr 7 · I stopnia · stacjon…")
+  const fallback = (plan.short_name || plan.name).split(' · ')
+    .filter((part, i) => !(i === 2 && /^(stacjonarne|niestacjonarne|PUW)$/.test(part))).join(' · ');
   if (lang === DEFAULT_LANG) return fallback;
 
   const degreeKey = plan.degree ? DEGREE_KEYS[plan.degree] : undefined;
@@ -55,7 +58,6 @@ export const formatPlanLabel = (plan: PlanLabelSource, category: string | undefi
   const parts = [
     translate(lang, 'planLabel.yearSemester', { year: plan.year, semester: plan.semester }),
     translate(lang, degreeKey),
-    translate(lang, modeKey),
   ];
 
   if (plan.variant) {

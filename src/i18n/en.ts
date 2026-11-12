@@ -98,6 +98,7 @@ export const en: Dict = {
     openingCalendarCopied: 'Opening calendar... The link was also copied to the clipboard.',
   },
   plan: {
+    hours: 'Time',
     filterWeek: 'Filter week',
     noMeetingCalendar: 'The university has not published the meeting dates – the whole semester is shown',
     lessonDates: 'Dates',

@@ -99,6 +99,7 @@ export const pl = {
     openingCalendarCopied: 'Otwieranie kalendarza... Link też skopiowany do schowka.',
   },
   plan: {
+    hours: 'Godziny',
     filterWeek: 'Filtruj tydzień',
     noMeetingCalendar: 'Uczelnia nie opublikowała terminów zjazdów – pokazano cały plan semestru',
     lessonDates: 'Terminy',
