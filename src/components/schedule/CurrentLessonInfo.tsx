@@ -13,7 +13,7 @@ export const CurrentLessonInfo: React.FC<CurrentLessonInfoProps> = ({ currentTim
   if (!currentTimeSlot && !nextTimeSlot) return null;
   const first = (text: string) => text.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join(' · ');
   return (
-    <div className="px-1 text-sm space-y-1">
+    <div className="px-4 sm:px-5 py-2.5 text-sm space-y-1 border-b border-gray-100">
       {currentTimeSlot && (
         <div className="flex gap-2 items-baseline">
           <span className="lesson-now-badge">{t('lesson.now')}</span>

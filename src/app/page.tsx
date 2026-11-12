@@ -305,10 +305,10 @@ export default function HomePage() {
       <main className="min-h-screen">
       {initialLoading && <LoadingSpinner />}
 
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative">
+      <div className={`max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 ${plan ? 'pt-3 sm:pt-5' : 'pt-10 sm:pt-14'} pb-6 relative`}>
         {/* Header: big before a plan is chosen, one line once the plan is on screen */}
         {plan ? (
-          <header className="flex items-center gap-3 mb-4 pr-12 -mt-4 sm:-mt-6">
+          <header className="flex items-center gap-3 mb-4 sm:mb-5 pr-12">
             <div className="shrink-0 w-10 h-10 bg-white rounded-xl shadow-glass ring-1 ring-black/[0.04] flex items-center justify-center overflow-hidden">
               <img
                 src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
@@ -361,10 +361,10 @@ export default function HomePage() {
           plan
             ? "grid grid-cols-1 lg:grid-cols-[320px_1fr]"
             : "flex justify-center"
-        } gap-4 lg:gap-6 max-w-full relative`}>
+        } gap-4 lg:gap-5 max-w-full relative`}>
           {/* Selection Controls */}
           <div>
-            <div className={`glass-card p-5 w-full sticky top-4 ${plan && !selectorOpen ? 'hidden lg:block' : ''}`}>
+            <div className={`glass-card p-4 sm:p-5 w-full sticky top-4 ${plan && !selectorOpen ? 'hidden lg:block' : ''}`}>
               <SelectionControls
                 onSelectionChange={handleSelectionChange}
                 initialSelection={selection}
@@ -390,12 +390,9 @@ export default function HomePage() {
             )}
 
             {plan && (
-              <div className="space-y-3">
-                <CurrentLessonInfo
-                  currentTimeSlot={currentTimeSlot}
-                  nextTimeSlot={nextTimeSlot}
-                />
-
+              <div className="space-y-4">
+                {/* One card: week bar, what is next, the plan */}
+                <div className="glass-card">
                 <WeekControls
                   onPrevWeek={() => handleWeekChange('prev')}
                   onNextWeek={() => handleWeekChange('next')}
@@ -414,8 +411,11 @@ export default function HomePage() {
                   onShowChanges={() => setShowChanges(true)}
                   updatedText={timeSinceUpdate(plan.timestamp, lang)}
                 />
-
-                <div className="glass-card overflow-hidden">
+                <CurrentLessonInfo
+                  currentTimeSlot={currentTimeSlot}
+                  nextTimeSlot={nextTimeSlot}
+                />
+                <div className="overflow-hidden rounded-b-[inherit]">
                   <PlanDisplay
                     plan={displayPlan ?? plan}
                     currentWeek={currentWeek}
@@ -427,23 +427,30 @@ export default function HomePage() {
                     mergeEnabled={mergeEnabled}
                   />
                 </div>
-                <PlanNotes
-                  notes={plan.notes}
-                  planId={selection.plan}
-                  groups={selection.selectedGroups?.length ? selection.selectedGroups : selection.group ? [selection.group] : []}
-                />
+                </div>
+                {/* One card: everything else, a line each */}
+                <div className="glass-card overflow-hidden divide-y divide-gray-100">
+                  <PlanNotes
+                    notes={plan.notes}
+                    planId={selection.plan}
+                    groups={selection.selectedGroups?.length ? selection.selectedGroups : selection.group ? [selection.group] : []}
+                  />
+                  <BlogSection bare />
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Blog Section */}
-        <div className="mt-6">
-          <BlogSection />
-        </div>
+        {/* News on the start page (with a plan it sits under the plan) */}
+        {!plan && (
+          <div className="mt-6 max-w-xl mx-auto">
+            <BlogSection />
+          </div>
+        )}
 
         {/* Footer */}
-        <footer className="mt-10 pt-5 pb-4 border-t border-gray-200/60 text-center text-xs text-ink-muted">
+        <footer className="mt-8 pt-4 text-center text-xs text-ink-muted">
           {t('footer.title')} · {t('footer.unofficial')} · {t('footer.madeFor', { year: new Date().getFullYear() })}
         </footer>
       </div>

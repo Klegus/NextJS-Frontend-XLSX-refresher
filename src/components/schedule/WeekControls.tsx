@@ -149,7 +149,7 @@ interface WeekControlsProps {
     };
   
     return (
-      <div className="glass-card relative z-30 flex items-center gap-1 px-2 py-1.5">
+      <div className="relative z-30 flex items-center gap-1 px-2 sm:px-3 py-1.5 border-b border-gray-100">
         <button onClick={onPrevWeek} disabled={isPrevDisabled} aria-label={t('week.prevAria')} className="bar-btn">‹</button>
         <div className="flex-grow text-center text-sm font-semibold text-ink tabular-nums">
           {formatDate(currentWeek.start)} – {formatDate(currentWeek.end)}

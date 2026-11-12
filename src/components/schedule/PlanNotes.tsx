@@ -63,8 +63,8 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
   const showExams = examsOpen ?? upcoming.length > 0;
 
   return (
-    <div className="space-y-3">
-      <section className="glass-card overflow-hidden">
+    <>
+      <section>
         {/* one line until opened; opens by itself when an exam date is coming */}
         <button type="button" onClick={() => setExamsOpen(!showExams)} aria-expanded={showExams} className="fold-row">
           <span className="text-sm font-semibold text-ink">
@@ -118,14 +118,10 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
       </section>
 
       {info.length > 0 && (
-        <section className="glass-card overflow-hidden">
+        <section>
           <button type="button" onClick={toggleInfo} aria-expanded={infoOpen} className="fold-row">
-            <span className="text-sm font-semibold text-gray-900">{t('notes.info')}</span>
-            <span className="text-xs text-wspia-gray flex items-center gap-1">
-              {infoOpen ? t('notes.showLess') : t('notes.showMore')}
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-                className={`transition-transform ${infoOpen ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-            </span>
+            <span className="text-sm font-semibold text-ink">{t('notes.info')}</span>
+            <span className="text-xs text-ink-muted">{infoOpen ? t('notes.showLess') : t('notes.showMore')}</span>
           </button>
           {infoOpen && (
             <div className="px-4 sm:px-5 pb-4 space-y-3">
@@ -143,6 +139,6 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
           )}
         </section>
       )}
-    </div>
+    </>
   );
 };

@@ -423,7 +423,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     }, [plan, currentWeek, t, lang]);
 
     return (
-        <div className="p-3 sm:p-5">
+        <div className="p-4 sm:p-5">
             {filterEnabled && noMeetingCalendar && (
                 <p className="text-xs text-amber-700 mb-3">{t('plan.noMeetingCalendar')}</p>
             )}
