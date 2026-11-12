@@ -158,29 +158,31 @@ export const formatLesson = (el: Element, labels: { online: string; room: string
   const parts = parseLesson(lines);
   if (!parts) return;
 
-  const row = (cls: string, content: string | Node[]) => {
-    const div = doc.createElement('div');
-    div.className = cls;
-    if (typeof content === 'string') div.textContent = content; else content.forEach(n => div.appendChild(n));
-    return div;
-  };
-  const span = (cls: string, content: string) => { const s = doc.createElement('span'); s.className = cls; s.textContent = content; return s; };
-  const gap = () => doc.createTextNode(' ');
+  const div = (cls: string, text?: string) => { const d = doc.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
+  const span = (cls: string, text: string) => { const e = doc.createElement('span'); e.className = cls; e.textContent = text; return e; };
 
-  const rows: Element[] = [row('lesson-subject', parts.subject)];
-  const meta: Node[] = [];
-  if (parts.type) meta.push(span(`lesson-type lesson-type-${typeKey(parts.type)}`, parts.type));
-  if (parts.hours) meta.push(gap(), span('lesson-hours', parts.hours));
-  if (parts.online) meta.push(gap(), span('lesson-online', labels.online));
-  if (meta.length) rows.push(row('lesson-meta', meta));
-  parts.people.forEach(p => rows.push(row('lesson-person', p)));
-  if (parts.room) rows.push(row('lesson-room', `${labels.room} ${parts.room}`));
-  parts.when.forEach(w => rows.push(row('lesson-when', w)));
-  parts.notes.forEach(n => rows.push(row('lesson-note', n)));
+  // One block per class: subject, then "type · room · on-line", then the lecturer; dates
+  // and the semester's hours are kept for the whole-semester view (hidden in the week view)
+  const card = div(`lesson-card${parts.type ? ` lesson-k-${typeKey(parts.type)}` : ''}`);
+  const rows: Element[] = [div('lesson-subject', parts.subject)];
+  const facts: Node[] = [];
+  if (parts.type) facts.push(span(`lesson-type lesson-type-${typeKey(parts.type)}`, parts.type));
+  if (parts.room) facts.push(span('lesson-room', `${labels.room} ${parts.room}`));
+  if (parts.online) facts.push(span('lesson-online', labels.online));
+  if (parts.hours) facts.push(span('lesson-hours', parts.hours));
+  if (facts.length) {
+    const line = div('lesson-line');
+    facts.forEach((f, i) => { if (i) line.appendChild(span('lesson-sep', ' · ')); line.appendChild(f); });
+    rows.push(line);
+  }
+  parts.people.forEach(p => rows.push(div('lesson-person', p)));
+  parts.when.forEach(w => rows.push(div('lesson-when', w)));
+  parts.notes.forEach(n => rows.push(div('lesson-note', n)));
 
   [...el.childNodes].forEach(n => { if (n !== label) n.remove(); });
   el.classList.add('lesson');
-  rows.forEach(r => { el.appendChild(r); el.appendChild(doc.createTextNode('\n')); });
+  rows.forEach(r => { card.appendChild(r); card.appendChild(doc.createTextNode('\n')); });
+  el.appendChild(card);
 };
 
 // ─── Next class ────────────────────────────────────────────────────────────

@@ -452,6 +452,7 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
                     ref={containerRef}
                     className="relative sm:min-w-[800px] lg:min-w-0"
                     id="plan-content"
+                    data-view={filterEnabled && !noMeetingCalendar ? 'week' : 'all'}
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(filteredHtml) }}
                 />
             </div>

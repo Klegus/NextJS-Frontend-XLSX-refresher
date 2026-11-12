@@ -97,7 +97,7 @@ export const ActivitiesList: React.FC<ActivitiesListProps> = ({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="divide-y divide-gray-100">
       {activities.map(activity => (
         <ActivityCard
           key={activity.id}

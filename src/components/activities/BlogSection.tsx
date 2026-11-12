@@ -14,10 +14,10 @@ export const BlogSection: React.FC<{ bare?: boolean }> = ({ bare = false }) => {
     <section className={bare ? '' : 'glass-card overflow-hidden'}>
       <button type="button" onClick={toggle} aria-expanded={open} className="fold-row">
         <span className="text-sm font-semibold text-ink">{t('activities.title')}</span>
-        <span className="text-xs text-ink-muted">{open ? t('notes.showLess') : t('notes.showMore')}</span>
+        <span className={`chevron ${open ? 'open' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <div className="px-4 sm:px-5 pb-4">
+        <div className="px-4 sm:px-5 pb-2">
           <ActivitiesList autoRefresh={true} />
         </div>
       )}

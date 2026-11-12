@@ -27,7 +27,6 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
   const { lang, t } = useLanguage();
   const [upcoming, setUpcoming] = useState<UpcomingExam[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [examsOpen, setExamsOpen] = useState<boolean | null>(null);
   const groupsKey = groups.join(',');
 
   useEffect(() => {
@@ -60,85 +59,78 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
 
   const subjects = notes?.exams ?? [];
   const info = notes?.info ?? [];
-  const showExams = examsOpen ?? upcoming.length > 0;
+  const infoItems = info.reduce((n, block) => n + block.items.length, 0);
+  const infoShort = infoItems <= 4; // a couple of lines are simply shown, a long list folds
+  const infoBody = (
+    <div className="px-4 sm:px-5 pb-4 space-y-3">
+      {info.map((block, idx) => (
+        <div key={idx}>
+          {block.title && <div className="text-xs text-ink-muted mb-1">{block.title}</div>}
+          <ul className="space-y-1">
+            {block.items.map((item, i) => (
+              <li key={i} className="text-sm text-ink leading-relaxed">{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
     <>
-      <section>
-        {/* one line until opened; opens by itself when an exam date is coming */}
-        <button type="button" onClick={() => setExamsOpen(!showExams)} aria-expanded={showExams} className="fold-row">
-          <span className="text-sm font-semibold text-ink">
-            {t('notes.exams')}{subjects.length > 0 && <span className="font-normal text-ink-muted"> · {subjects.reduce((n, e) => n + e.subjects.length, 0)}</span>}
-          </span>
-          <span className="text-xs text-ink-muted">{showExams ? t('notes.showLess') : t('notes.showMore')}</span>
-        </button>
-        {showExams && (
-        <div className="px-4 sm:px-5 pb-4">
-        <div className="flex items-center justify-end gap-3">
-          <Link href="/egzaminy"
-            className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-wspia-red border border-wspia-red/30 hover:bg-wspia-red hover:text-white rounded-full px-3 py-1 transition-colors">
-            {t('exams.fullTimetable')} <span aria-hidden="true">→</span>
+      {/* Exams: short, so always in view */}
+      <section className="px-4 sm:px-5 py-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-sm font-semibold text-ink">{t('notes.exams')}</h3>
+          <Link href="/egzaminy" className="shrink-0 text-xs text-ink-muted hover:text-ink underline underline-offset-2">
+            {t('exams.fullTimetable')}
           </Link>
         </div>
 
         {subjects.length > 0 ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-2 space-y-1">
             {subjects.map((exam, idx) => (
-              <div key={idx} className="flex flex-wrap items-center gap-1.5">
-                {exam.scope && <span className="text-xs text-wspia-gray mr-1">{exam.scope}:</span>}
-                {exam.subjects.map(subject => (
-                  <span key={subject} className="text-xs bg-red-50 text-red-800 border border-red-100 rounded-full px-2.5 py-0.5">
-                    {subject}
-                  </span>
-                ))}
-              </div>
+              <p key={idx} className="text-sm text-ink leading-relaxed">
+                {exam.scope && <span className="text-ink-muted">{exam.scope}: </span>}
+                {exam.subjects.join(' · ')}
+              </p>
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-xs text-wspia-gray">{t('exams.noSubjects')}</p>
+          <p className="mt-2 text-sm text-ink-muted">{t('exams.noSubjects')}</p>
         )}
 
         {upcoming.length > 0 && (
-          <ul className="mt-4 pt-3 border-t border-gray-100 space-y-1.5">
+          <ul className="mt-3 space-y-1.5">
             {upcoming.map((e, i) => (
-              <li key={i} className="text-xs text-gray-700 flex gap-2">
-                <span className="font-semibold text-gray-900 w-12 shrink-0">
+              <li key={i} className="text-sm text-ink flex gap-3">
+                <span className="font-semibold w-14 shrink-0 tabular-nums">
                   {new Date(`${e.date}T12:00:00`).toLocaleDateString(LOCALES[lang], { day: 'numeric', month: 'short' })}
                 </span>
                 <span className="min-w-0">
                   {e.subject}
-                  <span className="text-wspia-gray">{e.time_label && ` · ${e.time_label}`}{e.room && ` · ${e.room}`}</span>
+                  <span className="text-ink-muted">{e.time_label && ` · ${e.time_label}`}{e.room && ` · ${e.room}`}</span>
                 </span>
               </li>
             ))}
           </ul>
         )}
-        </div>
-        )}
       </section>
 
-      {info.length > 0 && (
+      {info.length > 0 && (infoShort ? (
+        <section>
+          <h3 className="px-4 sm:px-5 pt-4 pb-2 text-sm font-semibold text-ink">{t('notes.info')}</h3>
+          {infoBody}
+        </section>
+      ) : (
         <section>
           <button type="button" onClick={toggleInfo} aria-expanded={infoOpen} className="fold-row">
             <span className="text-sm font-semibold text-ink">{t('notes.info')}</span>
-            <span className="text-xs text-ink-muted">{infoOpen ? t('notes.showLess') : t('notes.showMore')}</span>
+            <span className={`chevron ${infoOpen ? 'open' : ''}`} aria-hidden="true" />
           </button>
-          {infoOpen && (
-            <div className="px-4 sm:px-5 pb-4 space-y-3">
-              {info.map((block, idx) => (
-                <div key={idx}>
-                  {block.title && <div className="text-xs text-wspia-gray mb-1">{block.title}</div>}
-                  <ul className="space-y-1">
-                    {block.items.map((item, i) => (
-                      <li key={i} className="text-xs text-gray-700 leading-relaxed">• {item}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
+          {infoOpen && infoBody}
         </section>
-      )}
+      ))}
     </>
   );
 };

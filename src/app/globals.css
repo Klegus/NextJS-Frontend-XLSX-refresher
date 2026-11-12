@@ -586,14 +586,7 @@ input:checked + .slider:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* several classes in one cell of the plan (backend wraps each in <div data-lesson>,
-   merged sheets in <div data-merge-block>) - a line only between classes still shown */
-[data-lesson] + [data-lesson],
-[data-merge-block] + [data-merge-block] {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px dashed rgb(0 0 0 / 0.12);
-}
+
 
 /* ─── Toggle switch (overrides the global button rules) ─── */
 button.toggle-switch {
@@ -625,32 +618,40 @@ button.toggle-switch:focus-visible { outline: 2px solid var(--wspia-red); outlin
 button.toggle-switch[aria-checked="true"] .toggle-knob { transform: translateX(1.125rem); }
 
 /* ─── A class in the timetable ─────────────────────────── */
-#plan-content td:not(:first-child) { text-align: left; vertical-align: top; }
-.lesson-subject { font-weight: 600; color: var(--ink); line-height: 1.3; }
-.lesson-meta { margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.lesson-type {
-  display: inline-block; padding: 1px 7px; border-radius: 9999px;
-  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.01em;
-  background: #eef0f3; color: #4b5563;
+/* A class is one block: a colour bar for its type, three calm lines of text */
+#plan-content td { border: none; border-top: 1px solid rgba(0,0,0,0.06); }
+#plan-content td:not(:first-child) { text-align: left; vertical-align: top; padding: 4px; height: 1px; }
+#plan-content td[rowspan] { background: none; box-shadow: none; }
+#plan-content td:hover { background-color: transparent; }
+#plan-content td:first-child { font-weight: 500; font-size: 0.75rem; padding: 10px 10px 10px 4px; vertical-align: top; }
+#plan-content thead th, #plan-content th { border-bottom: none; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; text-align: left; padding: 6px 8px 10px; }
+#plan-content th:first-child { padding-left: 4px; }
+
+.lesson-card {
+  padding: 8px 10px 9px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  background: var(--surface-dim);
+  line-height: 1.35;
 }
-.lesson-type-lecture  { background: #e0ecff; color: #1d4ed8; }
-.lesson-type-exercise { background: #dcfce7; color: #15803d; }
-.lesson-type-lab      { background: #f3e8ff; color: #7e22ce; }
-.lesson-type-project  { background: #ffedd5; color: #c2410c; }
-.lesson-type-workshop { background: #ccfbf1; color: #0f766e; }
-.lesson-type-language { background: #fce7f3; color: #be185d; }
-.lesson-hours { font-size: 0.6875rem; color: var(--ink-muted); }
-.lesson-online {
-  display: inline-block; padding: 1px 7px; border-radius: 9999px;
-  font-size: 0.6875rem; font-weight: 600; background: #1f2937; color: #fff;
-}
-.lesson-person { margin-top: 3px; font-size: 0.8125rem; color: var(--ink); }
-.lesson-room { font-size: 0.8125rem; font-weight: 600; color: var(--ink); }
-.lesson-when, .lesson-note { margin-top: 2px; font-size: 0.75rem; line-height: 1.35; color: var(--ink-muted); }
+td.lesson > .lesson-card:only-child { height: 100%; }
+[data-lesson] + [data-lesson], [data-merge-block] + [data-merge-block] { margin-top: 4px; padding-top: 0; border-top: none; }
+
+.lesson-subject { font-weight: 600; font-size: 0.875rem; color: var(--ink); }
+.lesson-line { margin-top: 2px; font-size: 0.8125rem; color: var(--ink-muted); }
+.lesson-type { font-weight: 600; color: var(--wspia-gray); }
+.lesson-room { color: var(--ink); font-weight: 500; }
+.lesson-sep { color: #b6bac2; }
+.lesson-person { font-size: 0.8125rem; color: var(--ink-muted); }
+.lesson-when, .lesson-note { margin-top: 3px; font-size: 0.75rem; color: var(--ink-muted); }
+/* the week already says when - dates and the semester's hours show in the whole-semester view */
+#plan-content[data-view="week"] .lesson-when,
+#plan-content[data-view="week"] .lesson-hours,
+#plan-content[data-view="week"] .lesson-line .lesson-sep:has(+ .lesson-hours) { display: none; }
 
 /* today */
 #plan-content th.today-col { color: var(--wspia-red) !important; border-bottom-color: var(--wspia-red) !important; }
-#plan-content td.today-cell { background-color: rgba(227, 30, 36, 0.025); }
+#plan-content td.today-cell { background-color: transparent; }
 
 /* now / next card */
 .lesson-now-badge, .lesson-next-badge {
@@ -672,8 +673,8 @@ button.day-tab.active {
 }
 @media (max-width: 640px) {
   #plan-content table { width: 100%; font-size: 0.875rem !important; }
-  #plan-content td { padding: 10px 10px !important; }
-  #plan-content td:first-child { padding: 10px 6px !important; }
+  #plan-content td:not(:first-child) { padding: 4px !important; }
+  #plan-content td:first-child { padding: 10px 8px 10px 2px !important; }
   #plan-content thead th, #plan-content th { position: static; }
 }
 
@@ -718,3 +719,21 @@ button.fold-row {
 }
 button.fold-row:hover { background-color: rgba(0,0,0,0.02) !important; transform: none; }
 @media (min-width: 640px) { button.fold-row { padding: 14px 20px; } }
+
+/* one chevron for everything that opens in place */
+.chevron {
+  flex-shrink: 0; width: 7px; height: 7px; margin: 0 3px 2px 6px;
+  border-right: 1.5px solid var(--ink-muted); border-bottom: 1.5px solid var(--ink-muted);
+  transform: rotate(45deg); transition: transform 0.15s ease;
+}
+.chevron.open { transform: rotate(225deg); margin-bottom: -3px; }
+
+/* news as plain rows */
+.news-row, button.news-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 0; text-align: left;
+  border: none !important; border-radius: 0 !important; background-color: transparent !important; color: inherit;
+}
+button.news-row:hover, a.news-row:hover { transform: none; }
+.news-row:hover .text-ink { text-decoration: underline; text-underline-offset: 3px; }
+.news-dot { flex-shrink: 0; width: 8px; height: 8px; border-radius: 9999px; background: transparent; }
+.news-dot.is-new { background: var(--wspia-red); }

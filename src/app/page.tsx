@@ -359,7 +359,7 @@ export default function HomePage() {
         {/* Main Content Grid */}
         <div className={`${
           plan
-            ? "grid grid-cols-1 lg:grid-cols-[320px_1fr]"
+            ? "grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]"
             : "flex justify-center"
         } gap-4 lg:gap-5 max-w-full relative`}>
           {/* Selection Controls */}
@@ -373,7 +373,7 @@ export default function HomePage() {
           </div>
 
           {/* Schedule Display */}
-          <div className={`${plan ? 'block' : 'hidden'} transition-all duration-500 relative`}>
+          <div className={`${plan ? 'block' : 'hidden'} min-w-0 relative`}>
             {planLoading && (
               <div className="absolute inset-0 flex justify-center items-center bg-white/60 z-10 rounded-2xl backdrop-blur-md">
                 <div className="flex flex-col items-center">
