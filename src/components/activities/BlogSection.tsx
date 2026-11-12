@@ -1,20 +1,26 @@
+import { useEffect, useState } from 'react';
 import { ActivitiesList } from './ActivitiesList';
 import { useT } from '@/i18n';
 
+const OPEN_KEY = 'newsOpen';
+
+/** University news under the plan: one line until opened (the plan is what people come for). */
 export const BlogSection: React.FC = () => {
   const t = useT();
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(localStorage.getItem(OPEN_KEY) === 'true'); }, []);
+  const toggle = () => setOpen(value => { localStorage.setItem(OPEN_KEY, String(!value)); return !value; });
   return (
-    <section>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-1 h-6 bg-wspia-red rounded-full" />
-        <h2 className="text-xl font-bold tracking-tight text-ink">
-          {t('activities.title')}
-        </h2>
-      </div>
-
-      <div className="glass-card p-5 sm:p-6">
-        <ActivitiesList autoRefresh={true} />
-      </div>
+    <section className="glass-card overflow-hidden">
+      <button type="button" onClick={toggle} aria-expanded={open} className="fold-row">
+        <span className="text-sm font-semibold text-ink">{t('activities.title')}</span>
+        <span className="text-xs text-ink-muted">{open ? t('notes.showLess') : t('notes.showMore')}</span>
+      </button>
+      {open && (
+        <div className="px-4 sm:px-5 pb-4">
+          <ActivitiesList autoRefresh={true} />
+        </div>
+      )}
     </section>
   );
 };

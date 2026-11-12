@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Toggle } from '@/components/ui/Toggle';
+import { SuggestionModal } from '@/components/ui/SuggestionModal';
 import { useAccessMode } from '@/components/auth/AccessContext';
 import { showToast } from '@/components/ui/toast';
 import { useLanguage } from '@/i18n';
@@ -20,6 +22,7 @@ interface WeekControlsProps {
     selectedGroups?: string[];
     isMixedPlan?: boolean;
     onShowChanges?: () => void;
+    updatedText?: string; // "28 minut temu" - when the plan was last downloaded
   }
   
   export const WeekControls: React.FC<WeekControlsProps> = ({
@@ -38,7 +41,8 @@ interface WeekControlsProps {
     groupName,
     selectedGroups,
     isMixedPlan = false,
-    onShowChanges
+    onShowChanges,
+    updatedText
   }) => {
     const { t, lang } = useLanguage();
     const formatDate = (date: Date) => formatShortDate(date, lang);
@@ -48,6 +52,18 @@ interface WeekControlsProps {
     // signed token. Fetched up front - opening a window after an await would be
     // blocked as a pop-up on mobile.
     const [calendarToken, setCalendarToken] = useState<string | null>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [showSuggestion, setShowSuggestion] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      if (!menuOpen) return;
+      const close = (e: MouseEvent | KeyboardEvent) => {
+        if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      };
+      document.addEventListener('mousedown', close);
+      document.addEventListener('keydown', close);
+      return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', close); };
+    }, [menuOpen]);
     useEffect(() => {
       if (accessMode !== 'sso') return;
       fetch('/api/calendar/token')
@@ -133,51 +149,50 @@ interface WeekControlsProps {
     };
   
     return (
-      <div className="glass-card flex items-center justify-between px-4 py-2.5 mb-4 flex-wrap gap-2">
-        <div className="flex justify-between w-full sm:w-auto sm:space-x-2">
-          <button
-            onClick={onPrevWeek}
-            disabled={isPrevDisabled}
-            aria-label={t('week.prevAria')}
-            className="px-3 py-1.5 text-sm"
-          >
-            ← <span className="hidden sm:inline">{t('week.prev')}</span>
-          </button>
-
-          <button
-            onClick={onNextWeek}
-            disabled={isNextDisabled}
-            aria-label={t('week.nextAria')}
-            className="sm:ml-2 px-3 py-1.5 text-sm order-last sm:order-none"
-          >
-            <span className="hidden sm:inline">{t('week.next')}</span> →
-          </button>
-        </div>
-
-        <div className="text-center text-sm font-semibold text-ink flex-grow mx-2 tabular-nums">
+      <div className="glass-card relative z-30 flex items-center gap-1 px-2 py-1.5">
+        <button onClick={onPrevWeek} disabled={isPrevDisabled} aria-label={t('week.prevAria')} className="bar-btn">‹</button>
+        <div className="flex-grow text-center text-sm font-semibold text-ink tabular-nums">
           {formatDate(currentWeek.start)} – {formatDate(currentWeek.end)}
         </div>
+        <button onClick={onNextWeek} disabled={isNextDisabled} aria-label={t('week.nextAria')} className="bar-btn">›</button>
 
-        {planHtml && (
-          <div className="flex gap-1.5">
-            {onShowChanges && (
-              <button
-                onClick={onShowChanges}
-                className="px-3 py-1.5 text-sm !border-amber-300 text-amber-700 hover:!bg-amber-50"
-                title={t('week.changesTitle')}
-              >
-                {t('week.changes')}
-              </button>
-            )}
-            <button
-              onClick={handleCalendarSubscription}
-              className="px-3 py-1.5 text-sm"
-              title={t('week.calendarTitle')}
-            >
-              {t('week.calendar')}
-            </button>
-          </div>
-        )}
+        {/* Everything used once in a while lives in one menu */}
+        <div className="relative" ref={menuRef}>
+          <button
+            onClick={() => setMenuOpen(open => !open)}
+            aria-label={t('week.more')}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className="bar-btn"
+          >
+            ⋯
+          </button>
+          {menuOpen && (
+            <div role="menu" className="plan-menu">
+              <label className="plan-menu-row cursor-pointer">
+                <span>{t('plan.filterWeek')}</span>
+                <Toggle checked={!!isFilteringEnabled} onChange={v => onFilterToggle?.(v)} label={t('plan.filterWeek')} />
+              </label>
+              <label className="plan-menu-row cursor-pointer">
+                <span>{t('plan.mergeCells')}</span>
+                <Toggle checked={!!mergeEnabled} onChange={v => onMergeToggle?.(v)} label={t('plan.mergeCells')} />
+              </label>
+              <div className="plan-menu-sep" />
+              {planHtml && onShowChanges && (
+                <button role="menuitem" className="plan-menu-item" title={t('week.changesTitle')}
+                  onClick={() => { setMenuOpen(false); onShowChanges(); }}>{t('week.changes')}</button>
+              )}
+              {planHtml && (
+                <button role="menuitem" className="plan-menu-item" title={t('week.calendarTitle')}
+                  onClick={() => { setMenuOpen(false); handleCalendarSubscription(); }}>{t('week.calendar')}</button>
+              )}
+              <button role="menuitem" className="plan-menu-item"
+                onClick={() => { setMenuOpen(false); setShowSuggestion(true); }}>{t('plan.suggest')}</button>
+              {updatedText && <div className="plan-menu-note">{t('week.updated')} {updatedText}</div>}
+            </div>
+          )}
+        </div>
+        <SuggestionModal isOpen={showSuggestion} onClose={() => setShowSuggestion(false)} />
       </div>
     );
   };

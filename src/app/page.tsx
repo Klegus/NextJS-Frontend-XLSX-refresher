@@ -17,6 +17,7 @@ import { PlanChanges } from '@/components/schedule/PlanChanges';
 import { PlanNotes } from '@/components/schedule/PlanNotes';
 import { ScrollToTop } from '@/components/ui/ScrollToTop';
 import { useLanguage, TKey } from '@/i18n';
+import { timeSinceUpdate } from '@/i18n/format';
 
 // Sheets of a plan published in parts, one source per group: "zajęcia on-line",
 // "zjazd 5" or "zajęcia on-line: <group>" when a sheet brings several groups
@@ -53,7 +54,7 @@ export default function HomePage() {
     const now = new Date();
     return getWeekRange(shouldShowNextWeek() ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000) : now);
   });
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [error, setError] = useState<TKey | null>(null);
   const [currentTimeSlot, setCurrentTimeSlot] = useState<string | null>(null);
   const [nextTimeSlot, setNextTimeSlot] = useState<string | null>(null);
@@ -63,14 +64,14 @@ export default function HomePage() {
   // Dodajemy stan dla opcji filtrowania i łączenia komórek
   const [filterEnabled, setFilterEnabled] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem(FILTER_TOGGLE_KEY) === 'true';
+      return localStorage.getItem(FILTER_TOGGLE_KEY) !== 'false';
     }
     return true; // Domyślnie włączone
   });
   
   const [mergeEnabled, setMergeEnabled] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem(MERGE_TOGGLE_KEY) === 'true';
+      return localStorage.getItem(MERGE_TOGGLE_KEY) !== 'false';
     }
     return true; // Domyślnie włączone
   });
@@ -78,10 +79,12 @@ export default function HomePage() {
   // Funkcje obsługujące zmiany stanów
   const handleFilterToggle = (value: boolean) => {
     setFilterEnabled(value);
+    localStorage.setItem(FILTER_TOGGLE_KEY, String(value));
   };
-  
+
   const handleMergeToggle = (value: boolean) => {
     setMergeEnabled(value);
+    localStorage.setItem(MERGE_TOGGLE_KEY, String(value));
   };
 
   useEffect(() => {
@@ -303,29 +306,48 @@ export default function HomePage() {
       {initialLoading && <LoadingSpinner />}
 
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 relative">
-        {/* Header */}
-        <header className={`text-center ${plan ? 'mb-5' : 'mb-10'} sm:mb-10`}>
-          <div className={`inline-flex items-center justify-center ${plan ? 'w-16 h-16 mb-3 rounded-2xl' : 'w-28 h-28 mb-6 rounded-3xl'} sm:w-32 sm:h-32 sm:mb-6 sm:rounded-3xl bg-white shadow-glass overflow-hidden ring-1 ring-black/[0.04]`}>
-            <img
-              src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
-              alt={t('common.logoAlt')}
-              className={`${plan ? 'w-11 h-11' : 'w-20 h-20'} sm:w-24 sm:h-24 object-contain`}
-            />
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-1.5">
-            {selection.faculty
-              ? selection.faculty
-              : t('header.title')}
-          </h1>
-          {selection.group && (
-            <p className="text-base sm:text-lg text-ink-muted font-medium mt-1">
-              {selection.group}{selection.specialization ? ` · ${selection.specialization}` : ''}
+        {/* Header: big before a plan is chosen, one line once the plan is on screen */}
+        {plan ? (
+          <header className="flex items-center gap-3 mb-4 pr-12 -mt-4 sm:-mt-6">
+            <div className="shrink-0 w-10 h-10 bg-white rounded-xl shadow-glass ring-1 ring-black/[0.04] flex items-center justify-center overflow-hidden">
+              <img
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
+                alt={t('common.logoAlt')}
+                className="w-7 h-7 object-contain"
+              />
+            </div>
+            <div className="min-w-0 flex-grow">
+              <h1 className="text-lg font-bold tracking-tight text-ink leading-tight truncate">{selection.faculty || t('header.title')}</h1>
+              {selection.group && (
+                <p className="text-sm text-ink-muted truncate">
+                  {selection.group}{selection.specialization ? ` · ${selection.specialization}` : ''}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectorOpen(open => !open)}
+              aria-expanded={selectorOpen}
+              className="lg:hidden shrink-0 min-h-[40px] px-3 text-sm"
+            >
+              {selectorOpen ? t('lesson.hideSelection') : t('lesson.change')}
+            </button>
+          </header>
+        ) : (
+          <header className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-28 h-28 sm:w-32 sm:h-32 mb-6 bg-white rounded-3xl shadow-glass overflow-hidden ring-1 ring-black/[0.04]">
+              <img
+                src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAvu7fXk3m4Lz5iwLKJHAPKlelKnT8CjI-Bg&s"
+                alt={t('common.logoAlt')}
+                className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
+              />
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink mb-1.5">{t('header.title')}</h1>
+            <p className="text-xs text-ink-muted/80 mt-2 tracking-widest uppercase font-medium">
+              {t('header.yearLabel', { years: new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}` })}
             </p>
-          )}
-          <p className="text-xs text-ink-muted/80 mt-2 tracking-widest uppercase font-medium">
-            {t('header.yearLabel', { years: new Date().getMonth() >= 8 ? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}` : `${new Date().getFullYear() - 1}/${new Date().getFullYear()}` })}
-          </p>
-        </header>
+          </header>
+        )}
 
         <PlanChanges
           isOpen={showChanges}
@@ -342,17 +364,6 @@ export default function HomePage() {
         } gap-4 lg:gap-6 max-w-full relative`}>
           {/* Selection Controls */}
           <div>
-            {/* Phones: once a plan is shown the four selects fold into one button */}
-            {plan && (
-              <button
-                type="button"
-                onClick={() => setSelectorOpen(open => !open)}
-                aria-expanded={selectorOpen}
-                className="lg:hidden w-full min-h-[44px] px-4 text-sm mb-3"
-              >
-                {selectorOpen ? t('lesson.hideSelection') : t('lesson.changeSelection')}
-              </button>
-            )}
             <div className={`glass-card p-5 w-full sticky top-4 ${plan && !selectorOpen ? 'hidden lg:block' : ''}`}>
               <SelectionControls
                 onSelectionChange={handleSelectionChange}
@@ -379,7 +390,7 @@ export default function HomePage() {
             )}
 
             {plan && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <CurrentLessonInfo
                   currentTimeSlot={currentTimeSlot}
                   nextTimeSlot={nextTimeSlot}
@@ -401,6 +412,7 @@ export default function HomePage() {
                   selectedGroups={selection.selectedGroups}
                   isMixedPlan={isPlanMixed}
                   onShowChanges={() => setShowChanges(true)}
+                  updatedText={timeSinceUpdate(plan.timestamp, lang)}
                 />
 
                 <div className="glass-card overflow-hidden">
@@ -411,8 +423,8 @@ export default function HomePage() {
                       setCurrentTimeSlot(current);
                       setNextTimeSlot(next);
                     }}
-                    onFilterToggle={handleFilterToggle}
-                    onMergeToggle={handleMergeToggle}
+                    filterEnabled={filterEnabled}
+                    mergeEnabled={mergeEnabled}
                   />
                 </div>
                 <PlanNotes
@@ -426,23 +438,13 @@ export default function HomePage() {
         </div>
 
         {/* Blog Section */}
-        <div className="mt-12">
+        <div className="mt-6">
           <BlogSection />
         </div>
 
         {/* Footer */}
-        <footer className="mt-16 pt-8 pb-6 border-t border-gray-200/60">
-          <div className="text-center space-y-2">
-            <p className="text-sm font-medium text-ink">
-              {t('footer.title')}
-            </p>
-            <p className="text-xs text-ink-muted">
-              {t('footer.unofficial')}
-            </p>
-            <p className="text-xs text-ink-muted/60">
-              {t('footer.madeFor', { year: new Date().getFullYear() })}
-            </p>
-          </div>
+        <footer className="mt-10 pt-5 pb-4 border-t border-gray-200/60 text-center text-xs text-ink-muted">
+          {t('footer.title')} · {t('footer.unofficial')} · {t('footer.madeFor', { year: new Date().getFullYear() })}
         </footer>
       </div>
       <ScrollToTop />

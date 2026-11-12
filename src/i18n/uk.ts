@@ -82,6 +82,8 @@ export const uk: Dict = {
     },
   },
   week: {
+    more: 'Більше',
+    updated: 'План завантажено',
     prev: 'Попередній',
     next: 'Наступний',
     prevAria: 'Попередній тиждень',
@@ -112,6 +114,7 @@ export const uk: Dict = {
     offline: 'Офлайн',
   },
   lesson: {
+    change: 'Змінити',
     room: 'ауд.',
     today: 'сьогодні',
     now: 'Зараз',

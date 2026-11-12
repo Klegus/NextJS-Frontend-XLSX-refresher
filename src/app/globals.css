@@ -690,3 +690,31 @@ button.scroll-top {
 }
 button.scroll-top:hover, button.scroll-top:focus-visible, button.scroll-top:active { opacity: 1; background-color: #fff !important; }
 main { padding-bottom: 3.5rem; }
+
+/* ─── Plan toolbar: week, and one menu for the rest ────── */
+button.bar-btn {
+  flex-shrink: 0; width: 44px; height: 40px; font-size: 1.25rem; line-height: 1;
+  border-color: transparent !important; background-color: transparent !important;
+}
+button.bar-btn:hover:not(:disabled) { background-color: var(--surface-dim) !important; transform: none; }
+.plan-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 15rem; padding: 6px;
+  background: #fff; border: 1px solid var(--wspia-light-gray); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+}
+.plan-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; font-size: 0.875rem; }
+.plan-menu-sep { height: 1px; margin: 4px 0; background: var(--wspia-light-gray); }
+button.plan-menu-item {
+  display: block; width: 100%; padding: 9px 10px; text-align: left; font-size: 0.875rem; font-weight: 400;
+  border: none !important; border-radius: 6px !important; background-color: transparent !important;
+}
+button.plan-menu-item:hover { background-color: var(--surface-dim) !important; transform: none; color: var(--ink); }
+.plan-menu-note { padding: 8px 10px 4px; font-size: 0.75rem; color: var(--ink-muted); border-top: 1px solid var(--wspia-light-gray); margin-top: 4px; }
+
+/* a card folded to one line (news, exams, extra information) */
+button.fold-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  padding: 12px 16px; text-align: left;
+  border: none !important; border-radius: 0 !important; background-color: transparent !important;
+}
+button.fold-row:hover { background-color: rgba(0,0,0,0.02) !important; transform: none; }

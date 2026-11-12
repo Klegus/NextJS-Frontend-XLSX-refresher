@@ -82,6 +82,8 @@ export const en: Dict = {
     },
   },
   week: {
+    more: 'More',
+    updated: 'Plan downloaded',
     prev: 'Previous',
     next: 'Next',
     prevAria: 'Previous week',
@@ -112,6 +114,7 @@ export const en: Dict = {
     offline: 'Offline',
   },
   lesson: {
+    change: 'Change',
     room: 'room',
     today: 'today',
     now: 'Now',

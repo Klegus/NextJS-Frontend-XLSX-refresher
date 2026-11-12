@@ -83,6 +83,8 @@ export const pl = {
     },
   },
   week: {
+    more: 'Więcej',
+    updated: 'Plan pobrany',
     prev: 'Poprzedni',
     next: 'Następny',
     prevAria: 'Poprzedni tydzień',
@@ -113,6 +115,7 @@ export const pl = {
     offline: 'Offline',
   },
   lesson: {
+    change: 'Zmień',
     room: 'sala',
     today: 'dziś',
     now: 'Teraz',

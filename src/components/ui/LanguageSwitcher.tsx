@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { LANGS, useLanguage } from '@/i18n';
 import type { Lang } from '@/i18n';
 
@@ -36,36 +37,35 @@ const Flag: React.FC<{ lang: Lang }> = ({ lang }) => {
   );
 };
 
-// Language switcher in the top-right corner of every page (choice kept in localStorage)
+// Language switcher in the top-right corner of every page (choice kept in localStorage).
+// Folded to the current flag; the other languages show when it is opened.
 export const LanguageSwitcher: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const flagButton = '!border-none !shadow-none !rounded-full flex items-center justify-center w-8 h-7 hover:!translate-y-0 !bg-transparent';
 
   return (
-    <div
-      role="group"
-      aria-label={t('lang.label')}
-      className="absolute top-3 right-3 z-40 glass-card !rounded-full flex items-center gap-0.5 p-1"
-    >
-      {LANGS.map(code => {
-        const active = code === lang;
-        return (
-          <button
-            key={code}
-            type="button"
-            onClick={() => setLang(code)}
-            aria-pressed={active}
-            aria-label={t(`lang.${code}`)}
-            title={t(`lang.${code}`)}
-            lang={code}
-            className={`!border-none !shadow-none !rounded-full flex items-center justify-center w-8 h-7 hover:!translate-y-0 transition-opacity ${
-              active ? '!bg-wspia-red/10 ring-1 ring-wspia-red/40 opacity-100' : '!bg-transparent opacity-50 hover:opacity-100'
-            }`}
-          >
-            <Flag lang={code} />
-            <span className="sr-only">{LABELS[code]}</span>
-          </button>
-        );
-      })}
+    <div ref={ref} role="group" aria-label={t('lang.label')}
+      className="absolute top-3 right-3 z-40 glass-card !rounded-full flex items-center gap-0.5 p-1">
+      {open && LANGS.filter(code => code !== lang).map(code => (
+        <button key={code} type="button" lang={code} aria-label={t(`lang.${code}`)} title={t(`lang.${code}`)}
+          onClick={() => { setLang(code); setOpen(false); }} className={`${flagButton} opacity-70 hover:opacity-100`}>
+          <Flag lang={code} />
+          <span className="sr-only">{LABELS[code]}</span>
+        </button>
+      ))}
+      <button type="button" aria-expanded={open} aria-label={`${t('lang.label')}: ${t(`lang.${lang}`)}`} title={t('lang.label')}
+        onClick={() => setOpen(value => !value)} className={flagButton}>
+        <Flag lang={lang} />
+        <span className="sr-only">{LABELS[lang]}</span>
+      </button>
     </div>
   );
 };

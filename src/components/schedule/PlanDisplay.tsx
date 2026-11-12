@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Toggle } from '@/components/ui/Toggle';
 import { Plan } from '@/types/schedule';
 import { convertTimeToMinutes } from '@/lib/utils';
 import { useLanguage, localizeWeekdayHeaders } from '@/i18n';
-import { timeSinceUpdate, formatShortDate, formatFullDate } from '@/i18n/format';
-import { SuggestionModal } from '@/components/ui/SuggestionModal';
+import { formatShortDate, formatFullDate } from '@/i18n/format';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { hasMeetingNumbers } from '@/lib/meetings';
 import { formatLesson, nextLesson } from '@/lib/schedule';
@@ -17,51 +15,26 @@ interface PlanDisplayProps {
     end: Date;
   };
   onTimeSlotChange?: (current: string | null, next: string | null) => void;
-  onFilterToggle?: (isEnabled: boolean) => void;
-  onMergeToggle?: (isEnabled: boolean) => void;
+  // the toolbar above the plan owns both switches
+  filterEnabled: boolean;
+  mergeEnabled: boolean;
 }
-
-interface PlanStatus {
-  isOnline: boolean;
-  lastChecked: Date;
-}
-
-const FILTER_TOGGLE_KEY = 'planFilterEnabled';
-
-const MERGE_TOGGLE_KEY = 'planMergeEnabled';
 
 export const PlanDisplay: React.FC<PlanDisplayProps> = ({
     plan,
     currentWeek,
     onTimeSlotChange,
-    onFilterToggle,
-    onMergeToggle
+    filterEnabled,
+    mergeEnabled,
 }) => {
     const { t, lang } = useLanguage();
     const containerRef = useRef<HTMLDivElement>(null);
     const [filteredHtml, setFilteredHtml] = useState(plan.html);
-    const [status, setStatus] = useState<PlanStatus>({ isOnline: true, lastChecked: new Date() });
-    const [filterEnabled, setFilterEnabled] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(FILTER_TOGGLE_KEY);
-            return saved !== null ? saved === 'true' : true;
-        }
-        return true;
-    });
 
-    const [mergeEnabled, setMergeEnabled] = useState(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem(MERGE_TOGGLE_KEY);
-            return saved !== null ? saved === 'true' : true;
-        }
-        return true;
-    });
-    
     // Lecturers' names arrive already in the right form: full with SSO sign-in,
     // shortened on the server in public mode (see lib/access.ts)
 
     // Dodajemy stan dla modalu sugestii
-    const [showSuggestionModal, setShowSuggestionModal] = useState(false);
 
     // Phones show one day at a time (tabs) instead of a table wider than the screen
     const [isMobile, setIsMobile] = useState(false);
@@ -235,24 +208,6 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         });
 
         return table.outerHTML;
-    };
-
-    const handleFilterToggle = () => {
-        const newValue = !filterEnabled;
-        setFilterEnabled(newValue);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(FILTER_TOGGLE_KEY, String(newValue));
-        }
-        onFilterToggle?.(newValue);
-    };
-
-    const handleMergeToggle = () => {
-        const newValue = !mergeEnabled;
-        setMergeEnabled(newValue);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(MERGE_TOGGLE_KEY, String(newValue));
-        }
-        onMergeToggle?.(newValue);
     };
 
     // Funkcja do odświeżania zawartości planu
@@ -467,63 +422,11 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
         };
     }, [plan, currentWeek, t, lang]);
 
-    useEffect(() => {
-        const checkStatus = async () => {
-            try {
-                const response = await fetch('/api/status');
-                setStatus({
-                    isOnline: response.ok,
-                    lastChecked: new Date()
-                });
-            } catch (error) {
-                setStatus(prev => ({
-                    isOnline: false,
-                    lastChecked: new Date()
-                }));
-            }
-        };
-
-        checkStatus();
-        const interval = setInterval(checkStatus, 10000);
-        return () => clearInterval(interval);
-    }, [plan.category, plan.id]);
-
     return (
-        <div className="p-4 sm:p-5">
-            {/* Controls bar */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-4 pb-3 border-b border-gray-100">
-                <div className="flex items-center gap-1.5 mr-auto">
-                    <div
-                        className={`w-1.5 h-1.5 rounded-full ${status.isOnline ? 'bg-emerald-500' : 'bg-red-500'}`}
-                        title={status.isOnline ? t('plan.online') : t('plan.offline')}
-                    />
-                    <span className="text-xs text-ink-muted">
-                        {timeSinceUpdate(plan.timestamp, lang)}
-                    </span>
-                </div>
-
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                    <Toggle
-                        checked={filterEnabled}
-                        onChange={handleFilterToggle}
-                        label={t('plan.filterWeek')}
-                    />
-                    <span className="text-xs text-ink-muted select-none">{t('plan.filterWeek')}</span>
-                </label>
-                {filterEnabled && noMeetingCalendar && (
-                    <span className="text-xs text-amber-700">{t('plan.noMeetingCalendar')}</span>
-                )}
-
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                    <Toggle
-                        checked={mergeEnabled}
-                        onChange={handleMergeToggle}
-                        label={t('plan.mergeCells')}
-                    />
-                    <span className="text-xs text-ink-muted select-none">{t('plan.mergeCells')}</span>
-                </label>
-
-            </div>
+        <div className="p-3 sm:p-5">
+            {filterEnabled && noMeetingCalendar && (
+                <p className="text-xs text-amber-700 mb-3">{t('plan.noMeetingCalendar')}</p>
+            )}
 
             {/* Day tabs (phones) */}
             {isMobile && days.length > 1 && (
@@ -552,21 +455,6 @@ export const PlanDisplay: React.FC<PlanDisplayProps> = ({
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(filteredHtml) }}
                 />
             </div>
-
-            {/* Footer */}
-            <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">
-                <button
-                    onClick={() => setShowSuggestionModal(true)}
-                    className="px-3 py-1.5 text-xs"
-                >
-                    {t('plan.suggest')}
-                </button>
-            </div>
-
-            <SuggestionModal
-                isOpen={showSuggestionModal}
-                onClose={() => setShowSuggestionModal(false)}
-            />
         </div>
     );
 };

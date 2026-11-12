@@ -27,6 +27,7 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
   const { lang, t } = useLanguage();
   const [upcoming, setUpcoming] = useState<UpcomingExam[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [examsOpen, setExamsOpen] = useState<boolean | null>(null);
   const groupsKey = groups.join(',');
 
   useEffect(() => {
@@ -59,12 +60,21 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
 
   const subjects = notes?.exams ?? [];
   const info = notes?.info ?? [];
+  const showExams = examsOpen ?? upcoming.length > 0;
 
   return (
-    <div className="mt-4 space-y-3">
-      <section className="glass-card p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-gray-900">{t('notes.exams')}</h3>
+    <div className="space-y-3">
+      <section className="glass-card overflow-hidden">
+        {/* one line until opened; opens by itself when an exam date is coming */}
+        <button type="button" onClick={() => setExamsOpen(!showExams)} aria-expanded={showExams} className="fold-row">
+          <span className="text-sm font-semibold text-ink">
+            {t('notes.exams')}{subjects.length > 0 && <span className="font-normal text-ink-muted"> · {subjects.reduce((n, e) => n + e.subjects.length, 0)}</span>}
+          </span>
+          <span className="text-xs text-ink-muted">{showExams ? t('notes.showLess') : t('notes.showMore')}</span>
+        </button>
+        {showExams && (
+        <div className="px-4 sm:px-5 pb-4">
+        <div className="flex items-center justify-end gap-3">
           <Link href="/egzaminy"
             className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-wspia-red border border-wspia-red/30 hover:bg-wspia-red hover:text-white rounded-full px-3 py-1 transition-colors">
             {t('exams.fullTimetable')} <span aria-hidden="true">→</span>
@@ -103,12 +113,13 @@ export const PlanNotes: React.FC<PlanNotesProps> = ({ notes, planId, groups = []
             ))}
           </ul>
         )}
+        </div>
+        )}
       </section>
 
       {info.length > 0 && (
         <section className="glass-card overflow-hidden">
-          <button type="button" onClick={toggleInfo} aria-expanded={infoOpen}
-            className="w-full !bg-transparent hover:!bg-gray-50/60 !border-0 !shadow-none !rounded-none hover:!translate-y-0 flex items-center justify-between px-4 sm:px-5 py-3 text-left">
+          <button type="button" onClick={toggleInfo} aria-expanded={infoOpen} className="fold-row">
             <span className="text-sm font-semibold text-gray-900">{t('notes.info')}</span>
             <span className="text-xs text-wspia-gray flex items-center gap-1">
               {infoOpen ? t('notes.showLess') : t('notes.showMore')}
