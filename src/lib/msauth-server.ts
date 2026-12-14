@@ -97,6 +97,12 @@ export async function pkceChallenge(verifier: string): Promise<string> {
 }
 
 
+// Secure cookies need HTTPS. A local demo runs the production build on
+// http://localhost, where browsers like Safari drop Secure cookies.
+export function secureCookies(): boolean {
+  return process.env.NODE_ENV === 'production' && getSiteUrl().startsWith('https://');
+}
+
 // OAuth redirect registered in Entra ID: always SITE_URL + /api/auth/callback
 export const SERVER_REDIRECT_URI = `${getSiteUrl()}/api/auth/callback`;
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   OAUTH_NONCE_COOKIE, OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, SERVER_REDIRECT_URI, publicUrl,
-  oauthEndpoint, pkceChallenge, randomUrlSafe,
+  oauthEndpoint, pkceChallenge, randomUrlSafe, secureCookies,
 } from '@/lib/msauth-server';
 
 // Starts the Microsoft sign-in: generates state, PKCE verifier and nonce on the
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(`${authorizeUrl}?${params.toString()}`);
   const cookie = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production' && !SERVER_REDIRECT_URI.startsWith('http://'),
+    secure: secureCookies(),
     sameSite: 'lax' as const,
     path: '/api/auth',
     maxAge: 10 * 60,

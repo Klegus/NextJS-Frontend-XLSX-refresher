@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  createAuthToken, SERVER_REDIRECT_URI, OAUTH_COOKIES,
+  createAuthToken, SERVER_REDIRECT_URI, OAUTH_COOKIES, secureCookies,
   OAUTH_NONCE_COOKIE, OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, oauthEndpoint, publicUrl,
 } from '@/lib/msauth-server';
 import { getTenantId, verifyIdToken } from '@/lib/oidc';
@@ -28,7 +28,7 @@ async function signIn(subject: string) {
     name: 'auth-token',
     value: await createAuthToken(subject),
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: secureCookies(),
     maxAge: 60 * 60 * 24, // 24 h
     path: '/',
     sameSite: 'lax',
