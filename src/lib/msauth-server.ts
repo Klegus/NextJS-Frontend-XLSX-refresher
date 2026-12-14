@@ -1,5 +1,6 @@
 import { jwtVerify, SignJWT } from 'jose';
 import { getSiteUrl } from './access';
+import { getTenantId } from './oidc';
 
 // Secret used to sign session tokens. There is deliberately no fallback: a
 // known default would let anyone forge a session.
@@ -33,15 +34,13 @@ export async function verifyAuthToken(token: string): Promise<any> {
   }
 }
 
-// Tworzenie tokenu JWT po pomyślnym uwierzytelnieniu
-export async function createAuthToken(userData: any): Promise<string> {
+// Session token after a successful sign-in. It holds only the account's pairwise
+// subject from the id_token - no name, no e-mail: the app never needs them
+export async function createAuthToken(subject: string): Promise<string> {
   const secret = getJwtSecret();
 
-  return new SignJWT({
-    sub: userData.id,
-    name: userData.name,
-    email: userData.email,
-  })
+  return new SignJWT({})
+    .setSubject(subject)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer(ISSUER)
     .setAudience(SESSION_AUDIENCE)
@@ -75,15 +74,16 @@ export async function verifyCalendarToken(token: string): Promise<boolean> {
 export const MICROSOFT_OAUTH_URL = 'https://login.microsoftonline.com';
 
 export function oauthEndpoint(kind: 'authorize' | 'token'): string {
-  const tenantId = process.env.AZURE_AD_TENANT_ID;
-  if (!tenantId) throw new Error('Azure AD Tenant ID not configured');
+  const tenantId = getTenantId();
   return `${MICROSOFT_OAUTH_URL}/${tenantId}/oauth2/v2.0/${kind}`;
 }
 
-// Short-lived cookies holding the OAuth state and PKCE verifier between
-// /api/auth/login and /api/auth/callback
+// Short-lived cookies holding the OAuth state, PKCE verifier and OIDC nonce
+// between /api/auth/login and /api/auth/callback
 export const OAUTH_STATE_COOKIE = 'oauth-state';
 export const OAUTH_VERIFIER_COOKIE = 'oauth-verifier';
+export const OAUTH_NONCE_COOKIE = 'oauth-nonce';
+export const OAUTH_COOKIES = [OAUTH_STATE_COOKIE, OAUTH_VERIFIER_COOKIE, OAUTH_NONCE_COOKIE];
 
 export function randomUrlSafe(bytes = 32): string {
   const buf = new Uint8Array(bytes);
