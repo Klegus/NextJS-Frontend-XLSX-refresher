@@ -239,7 +239,7 @@ export const pl = {
     goToApp: 'Przejdź do aplikacji →',
     prompt: 'Zaloguj się kontem uczelnianym, aby zobaczyć plan zajęć.',
     button: 'Zaloguj kontem uczelnianym',
-    domains: 'Tylko adresy @wspa.pl lub @student.wspa.pl',
+    domains: 'Konto Microsoft 365 z katalogu uczelni',
     azureMissing: 'Azure AD nie skonfigurowane. Skontaktuj się z administratorem.',
     error: 'Wystąpił błąd podczas logowania.',
     sessionExpired: 'Sesja logowania wygasła lub jest nieprawidłowa – spróbuj ponownie.',

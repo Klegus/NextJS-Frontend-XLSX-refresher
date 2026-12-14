@@ -238,7 +238,7 @@ export const en: Dict = {
     goToApp: 'Go to the app →',
     prompt: 'Sign in with your university account to see the schedule.',
     button: 'Sign in with university account',
-    domains: 'Only @wspa.pl or @student.wspa.pl addresses',
+    domains: 'A Microsoft 365 account from the university directory',
     azureMissing: 'Azure AD is not configured. Please contact the administrator.',
     error: 'An error occurred while signing in.',
     sessionExpired: 'The sign-in session expired or is invalid – please try again.',

@@ -27,8 +27,8 @@ function idToken(over: Record<string, unknown> = {}, key?: CryptoKey) {
     .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
     .setIssuedAt()
     .setIssuer(iss)
-    .setAudience(aud)
-    .setExpirationTime(exp);
+    .setAudience(aud);
+  if (exp !== null) jwt = jwt.setExpirationTime(exp);
   if (sub) jwt = jwt.setSubject(sub);
   return jwt.sign(key ?? privateKey);
 }
@@ -47,6 +47,7 @@ describe('verifyIdToken', () => {
     ['for another application', () => idToken({ aud: 'other-client' })],
     ['with another nonce (replayed)', () => idToken({ nonce: 'old' })],
     ['expired', () => idToken({ exp: Math.floor(Date.now() / 1000) - 3600 })],
+    ['without expiry', () => idToken({ exp: null })],
     ['without subject', () => idToken({ sub: '' })],
   ])('rejects a token %s', async (_label, make) => {
     await expect(verifyIdToken(await make(), check())).rejects.toThrow();

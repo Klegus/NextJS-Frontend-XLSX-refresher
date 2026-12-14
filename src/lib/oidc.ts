@@ -46,6 +46,7 @@ export async function verifyIdToken(idToken: string, check: IdTokenCheck): Promi
     issuer: `https://login.microsoftonline.com/${check.tenantId}/v2.0`,
     audience: check.clientId,
     clockTolerance: 60,
+    requiredClaims: ['exp'],
   });
   if (String(payload.tid || '').toLowerCase() !== check.tenantId) {
     throw new Error('id_token issued for another tenant');

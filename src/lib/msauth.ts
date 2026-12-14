@@ -9,9 +9,9 @@ export async function loginWithMicrosoft() {
 // Te funkcje zostały przeniesione do pliku msauth-server.ts
 
 // Funkcja do wylogowania
-export function logout() {
-  if (typeof window !== 'undefined') {
-    // The session cookie is httpOnly - only the server can clear it
-    window.location.href = '/api/auth/logout';
-  }
+export async function logout() {
+  if (typeof window === 'undefined') return;
+  // The session cookie is httpOnly - only the server can clear it (POST, same origin)
+  await fetch('/api/auth/logout', { method: 'POST', redirect: 'manual' }).catch(() => undefined);
+  window.location.href = '/login';
 }
